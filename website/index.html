@@ -1,0 +1,181 @@
+<!doctype html>
+<html lang="id">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>SSH Deck — SSH, SFTP, serial console dan RDP untuk Mac</title>
+  <meta name="description" content="Alternatif MobaXterm untuk macOS: SSH, panel SFTP, serial console untuk perangkat jaringan, dan Remote Desktop di dalam tab. Gratis dan open source.">
+  <meta property="og:title" content="SSH Deck — SSH, SFTP, serial console dan RDP untuk Mac">
+  <meta property="og:description" content="Alternatif MobaXterm untuk macOS. Gratis dan open source (MIT).">
+  <meta property="og:type" content="website">
+  <meta property="og:image" content="assets/shot-ssh-1x.webp">
+  <meta name="theme-color" content="#EEF3F8">
+  <link rel="icon" type="image/png" href="assets/favicon-64.png">
+  <link rel="apple-touch-icon" href="assets/apple-touch-icon.png">
+  <link rel="preload" href="assets/fonts/martian-mono.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="assets/site.css">
+</head>
+<body>
+  <a class="skip" href="#main">Langsung ke konten</a>
+
+  <header class="nav">
+    <a class="brand" href="#" aria-label="SSH Deck, ke atas">
+      <img src="assets/favicon-64.png" alt="" width="28" height="28">
+      <span>SSH Deck</span>
+    </a>
+    <nav aria-label="Navigasi utama">
+      <a href="#fitur">Fitur</a>
+      <a href="#install">Install</a>
+      <a href="demo/index.html">Demo</a>
+      <a href="https://github.com/ykswar/ssh-deck">GitHub</a>
+    </nav>
+    <a class="btn btn-small" href="#install">Download</a>
+  </header>
+
+  <main id="main">
+    <section class="hero">
+      <h1>SSH, SFTP, kabel console, dan RDP. Satu&nbsp;app di&nbsp;Mac.</h1>
+      <p class="lede">SSH Deck adalah alternatif MobaXterm untuk macOS: session tersimpan per group, panel file di samping terminal, serial console untuk perangkat jaringan, dan desktop Windows di dalam tab. Gratis dan open source.</p>
+      <div class="cta">
+        <a class="btn btn-primary" data-dl="arm64" href="https://github.com/ykswar/ssh-deck/releases/latest/download/SSH-Deck-mac-arm64.dmg">Download untuk Apple Silicon</a>
+        <a class="btn btn-ghost" data-dl="x64" href="https://github.com/ykswar/ssh-deck/releases/latest/download/SSH-Deck-mac-x64.dmg">Mac Intel</a>
+      </div>
+      <p class="meta"><span data-version>Versi 1.2.0</span>, macOS 13 Ventura atau lebih baru. <a href="demo/index.html">Coba demonya di browser</a> sebelum install.</p>
+    </section>
+
+    <section class="showcase" aria-label="Tampilan aplikasi">
+      <div class="tabs" role="tablist" aria-label="Pilih tampilan">
+        <button role="tab" id="t-ssh" aria-controls="p-ssh" aria-selected="true" data-c="blue"><span class="dot"></span>SSH + SFTP</button>
+        <button role="tab" id="t-serial" aria-controls="p-serial" aria-selected="false" tabindex="-1" data-c="green"><span class="dot"></span>Serial console</button>
+        <button role="tab" id="t-rdp" aria-controls="p-rdp" aria-selected="false" tabindex="-1" data-c="orange"><span class="dot"></span>Remote Desktop</button>
+        <button role="tab" id="t-light" aria-controls="p-light" aria-selected="false" tabindex="-1" data-c="violet"><span class="dot"></span>Tema terang</button>
+      </div>
+
+      <div class="panel" role="tabpanel" id="p-ssh" aria-labelledby="t-ssh">
+        <img src="assets/shot-ssh-1x.webp" srcset="assets/shot-ssh-1x.webp 1x, assets/shot-ssh.webp 2x" width="1280" height="800" alt="SSH Deck dengan terminal SSH ke router di kiri dan panel SFTP berisi file di kanan">
+        <p>Terminal dengan panel SFTP di sampingnya. Seret file dari Finder ke panel untuk upload.</p>
+      </div>
+      <div class="panel" role="tabpanel" id="p-serial" aria-labelledby="t-serial" hidden>
+        <img src="assets/shot-serial-1x.webp" srcset="assets/shot-serial-1x.webp 1x, assets/shot-serial.webp 2x" width="1280" height="800" alt="Serial console ke firewall Palo Alto menampilkan output show system info" loading="lazy">
+        <p>Colok kabel USB-console ke Palo Alto, Cisco, atau FortiGate. Pilih port dan baud rate, langsung masuk.</p>
+      </div>
+      <div class="panel" role="tabpanel" id="p-rdp" aria-labelledby="t-rdp" hidden>
+        <img src="assets/shot-rdp-1x.webp" srcset="assets/shot-rdp-1x.webp 1x, assets/shot-rdp.webp 2x" width="1280" height="800" alt="Desktop Windows tampil di dalam tab SSH Deck dengan Notepad dan Command Prompt" loading="lazy">
+        <p>Desktop Windows di tab sendiri, lewat Apache Guacamole. ⌘C dan ⌘V menjadi Ctrl+C dan Ctrl+V. Desktop di gambar ini simulasi dari demo.</p>
+      </div>
+      <div class="panel" role="tabpanel" id="p-light" aria-labelledby="t-light" hidden>
+        <img src="assets/shot-light-1x.webp" srcset="assets/shot-light-1x.webp 1x, assets/shot-light.webp 2x" width="1280" height="800" alt="SSH Deck tema terang membuka file browser SFTP" loading="lazy">
+        <p>Tema terang dan gelap, atau ikut pengaturan macOS.</p>
+      </div>
+    </section>
+
+    <section class="features" id="fitur">
+      <h2>Yang ada di dalamnya</h2>
+
+      <div class="group" data-c="cable">
+        <h3>Koneksi</h3>
+        <dl>
+          <div><dt>SSH</dt><dd>Password, private key, ssh-agent, dan 2FA keyboard-interactive. Host key diverifikasi saat pertama connect, dan peringatan keras bila berubah.</dd></div>
+          <div><dt>SFTP</dt><dd>Upload dan download file maupun folder, drag &amp; drop dari Finder, rename, chmod, dan pindahkan terminal ke folder yang sedang dibuka.</dd></div>
+          <div><dt>Serial console</dt><dd>Atur baud rate, parity, stop bit, flow control, dan kirim Break. Paste konfigurasi panjang dikirim pelan supaya tidak ada karakter yang hilang.</dd></div>
+          <div><dt>Remote Desktop</dt><dd>RDP di dalam tab dengan resolusi yang mengikuti ukuran jendela, clipboard dua arah, NLA, dan RD Gateway. Per session bisa dibuka di Microsoft Windows App.</dd></div>
+        </dl>
+      </div>
+
+      <div class="group" data-c="amber">
+        <h3>Kerja harian</h3>
+        <dl>
+          <div><dt>Session &amp; group</dt><dd>Simpan session, kelompokkan per pelanggan atau lokasi, beri warna, dan cari dengan cepat.</dd></div>
+          <div><dt>Quick connect</dt><dd>Ketik <code>user@host:port</code>, perintah <code>ssh</code> lengkap dengan opsinya, atau <code>rdp://host</code>.</dd></div>
+          <div><dt>History</dt><dd>Riwayat koneksi dengan waktu, durasi, dan pesan error. Dobel-klik untuk membuka lagi.</dd></div>
+          <div><dt>Rekam console</dt><dd>Rekam output terminal, lalu ekspor ke .txt atau .log untuk laporan pekerjaan.</dd></div>
+        </dl>
+      </div>
+
+      <div class="group" data-c="led">
+        <h3>Keamanan</h3>
+        <dl>
+          <div><dt>Password terenkripsi</dt><dd>Password dan passphrase dienkripsi dengan kunci di Keychain macOS, tidak pernah tersimpan sebagai plaintext.</dd></div>
+          <div><dt>Verifikasi server</dt><dd>Host key SSH dan sertifikat RDP dicek setiap connect. Yang berubah ditolak.</dd></div>
+          <div><dt>App terisolasi</dt><dd>Tampilan berjalan tanpa akses Node.js, dengan CSP ketat dan Electron fuses aktif.</dd></div>
+          <div><dt>Build terbuka</dt><dd>Rilis dibuat GitHub Actions langsung dari kode di repo, lengkap dengan checksum SHA-256.</dd></div>
+        </dl>
+      </div>
+    </section>
+
+    <section class="install" id="install">
+      <h2>Pasang dalam dua menit</h2>
+      <ol class="steps">
+        <li>
+          <h3>Download DMG sesuai Mac kamu</h3>
+          <p>Lihat jenis chip di menu Apple, About This Mac.</p>
+          <div class="cta">
+            <a class="btn btn-primary" data-dl="arm64" href="https://github.com/ykswar/ssh-deck/releases/latest/download/SSH-Deck-mac-arm64.dmg">Apple Silicon (M1–M4)<span class="size" data-size="arm64"></span></a>
+            <a class="btn btn-ghost" data-dl="x64" href="https://github.com/ykswar/ssh-deck/releases/latest/download/SSH-Deck-mac-x64.dmg">Intel<span class="size" data-size="x64"></span></a>
+          </div>
+        </li>
+        <li>
+          <h3>Seret SSH Deck ke Applications</h3>
+          <p>Buka file DMG, lalu seret ikon SSH Deck ke folder Applications.</p>
+        </li>
+        <li>
+          <h3>Izinkan app dibuka</h3>
+          <p>SSH Deck belum dinotarisasi Apple karena ini proyek gratis tanpa Apple Developer ID. Jalankan perintah ini sekali di Terminal:</p>
+          <div class="code"><code>xattr -cr "/Applications/SSH Deck.app"</code><button class="copy" type="button" data-copy='xattr -cr "/Applications/SSH Deck.app"'>Salin</button></div>
+          <p class="note">Atau buka app sekali, lalu masuk ke System Settings, Privacy &amp; Security, dan klik Open Anyway.</p>
+        </li>
+        <li>
+          <h3>Opsional: Remote Desktop di dalam tab</h3>
+          <p>Pasang Docker Desktop atau OrbStack, lalu klik <strong>Jalankan guacd otomatis</strong> saat pertama membuka session RDP. Atau jalankan sendiri:</p>
+          <div class="code"><code>docker run -d --name sshdeck-guacd --restart unless-stopped -p 127.0.0.1:4822:4822 guacamole/guacd:1.6.0</code><button class="copy" type="button" data-copy="docker run -d --name sshdeck-guacd --restart unless-stopped -p 127.0.0.1:4822:4822 guacamole/guacd:1.6.0">Salin</button></div>
+        </li>
+      </ol>
+    </section>
+
+    <section class="demo">
+      <div>
+        <h2>Belum mau install? Coba demonya.</h2>
+        <p>UI SSH Deck yang sama, berjalan di browser dengan data contoh. Semua koneksi di demo disimulasikan, termasuk desktop Windows-nya.</p>
+      </div>
+      <a class="btn btn-primary" href="demo/index.html">Buka demo</a>
+    </section>
+
+    <section class="oss">
+      <h2>Open source, lisensi MIT</h2>
+      <p>Kode lengkapnya ada di GitHub. Laporkan bug lewat issue, kirim perbaikan lewat pull request. Dibangun dengan Electron, xterm.js, ssh2, dan Apache Guacamole.</p>
+      <ul class="links">
+        <li><a href="https://github.com/ykswar/ssh-deck">Lihat kode di GitHub</a></li>
+        <li><a href="https://github.com/ykswar/ssh-deck/releases">Catatan rilis</a></li>
+        <li><a href="https://github.com/ykswar/ssh-deck/security/advisories/new">Laporkan celah keamanan</a></li>
+      </ul>
+    </section>
+
+    <section class="faq" aria-labelledby="faq-h">
+      <h2 id="faq-h">Pertanyaan umum</h2>
+      <details>
+        <summary>Kenapa macOS bilang Apple tidak bisa memeriksa app ini?</summary>
+        <p>App yang didistribusikan di luar App Store perlu dinotarisasi dengan Apple Developer ID berbayar. SSH Deck ditandatangani ad-hoc saja, jadi macOS meminta izin sekali. Perintah <code>xattr -cr</code> di langkah install menghapus tanda karantina dari file yang kamu download. Kalau ragu, cocokkan file dengan <code>SHA256SUMS.txt</code> di halaman rilis, atau build sendiri dari source.</p>
+      </details>
+      <details>
+        <summary>Apakah Docker wajib?</summary>
+        <p>Tidak. Docker hanya dibutuhkan untuk Remote Desktop di dalam tab. SSH, SFTP, dan serial console berjalan tanpa Docker, dan session RDP tetap bisa dibuka di Microsoft Windows App.</p>
+      </details>
+      <details>
+        <summary>Ada versi Windows atau Linux?</summary>
+        <p>Tidak. SSH Deck dibuat khusus untuk macOS.</p>
+      </details>
+      <details>
+        <summary>Di mana data saya disimpan?</summary>
+        <p>Di Mac kamu sendiri, di <code>~/Library/Application Support/SSH Deck</code>. Tidak ada akun, tidak ada server, dan tidak ada telemetri.</p>
+      </details>
+    </section>
+  </main>
+
+  <footer class="foot">
+    <p>SSH Deck dibuat oleh Yoga Koswara. Lisensi MIT.</p>
+    <p>Tidak berafiliasi dengan MobaXterm, Microsoft, Apple, maupun Apache Software Foundation.</p>
+  </footer>
+
+  <script src="assets/site.js" defer></script>
+</body>
+</html>

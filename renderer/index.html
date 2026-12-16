@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html lang="id" data-theme="dark">
+<head>
+  <meta charset="UTF-8">
+  <meta http-equiv="Content-Security-Policy"
+        content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:">
+  <title>SSH Deck</title>
+  <link rel="stylesheet" href="../node_modules/@xterm/xterm/css/xterm.css">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <div id="app" class="platform-darwin">
+    <header class="titlebar">
+      <div class="brand">
+        <span class="brand-logo" id="brandLogo"></span>
+        <span class="brand-name">SSH Deck</span>
+      </div>
+      <form class="quick" id="quickForm" autocomplete="off">
+        <span class="quick-ic" id="quickIc"></span>
+        <input id="quickInput" spellcheck="false"
+               placeholder="Quick connect: user@host:port  ·  rdp://host">
+        <button type="submit" class="btn btn-primary btn-sm">Connect</button>
+      </form>
+      <div class="title-actions" id="titleActions"></div>
+    </header>
+
+    <div class="body">
+      <aside class="sidebar" id="sidebar">
+        <div class="side-tabs" id="sideTabs">
+          <button data-tab="sessions" class="active">Sessions</button>
+          <button data-tab="history">History</button>
+        </div>
+        <div class="side-tools">
+          <div class="search">
+            <span class="search-ic" id="searchIc"></span>
+            <input id="searchInput" placeholder="Cari session…" spellcheck="false">
+          </div>
+          <div class="side-btns" id="sideBtns"></div>
+        </div>
+        <div class="side-content" id="sessionTree"></div>
+        <div class="side-content hidden" id="historyList"></div>
+        <div class="side-footer" id="sideFooter"></div>
+      </aside>
+      <div class="side-splitter" id="sideSplitter"></div>
+
+      <main class="workspace">
+        <div class="tabbar" id="tabbar">
+          <div class="tabs" id="tabs"></div>
+          <button class="tab-add" id="tabAdd" title="Quick connect (⌘K)"></button>
+        </div>
+        <div class="views" id="views">
+          <div class="welcome" id="welcome"></div>
+        </div>
+      </main>
+    </div>
+
+    <footer class="statusbar">
+      <div class="sb-left" id="sbLeft"></div>
+      <div class="sb-center" id="sbCenter"></div>
+      <button class="sb-right" id="sbTransfers"></button>
+    </footer>
+  </div>
+
+  <div id="modalRoot"></div>
+  <div id="ctxMenu" class="ctx hidden"></div>
+  <div id="transferPop" class="transfer-pop hidden"></div>
+  <div id="toasts"></div>
+
+  <script src="../node_modules/@xterm/xterm/lib/xterm.js"></script>
+  <script src="../node_modules/@xterm/addon-fit/lib/addon-fit.js"></script>
+  <script src="../node_modules/@xterm/addon-web-links/lib/addon-web-links.js"></script>
+  <script src="vendor/guacamole-common.js"></script>
+  <script src="icons.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
