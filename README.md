@@ -2,6 +2,8 @@
 
 SSH client + SFTP file browser + serial console + Remote Desktop + session manager untuk **macOS** (gaya MobaXterm). Gratis dan open source (MIT). Dibuat dengan Electron, xterm.js, ssh2 dan Apache Guacamole.
 
+🌐 **Website & demo di browser:** https://ssh-deck.vercel.app
+
 ![SSH Deck](website/assets/shot-ssh-1x.webp)
 
 ## Download
