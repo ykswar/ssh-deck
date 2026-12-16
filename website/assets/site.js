@@ -1,5 +1,10 @@
 'use strict';
 (() => {
+  const EN = document.documentElement.lang === 'en';
+  const T = EN
+    ? { copied: 'Copied', manual: 'Copy manually', copy: 'Copy', version: 'Version' }
+    : { copied: 'Tersalin', manual: 'Salin manual', copy: 'Salin', version: 'Versi' };
+
   // ---- tab tampilan (pola WAI-ARIA tabs, panah kiri/kanan)
   const tabs = [...document.querySelectorAll('[role="tab"]')];
   const select = (tab, focus) => {
@@ -26,12 +31,12 @@
     b.addEventListener('click', async () => {
       try {
         await navigator.clipboard.writeText(b.dataset.copy);
-        b.textContent = 'Tersalin';
+        b.textContent = T.copied;
         b.dataset.done = '';
       } catch {
-        b.textContent = 'Salin manual';
+        b.textContent = T.manual;
       }
-      setTimeout(() => { b.textContent = 'Salin'; delete b.dataset.done; }, 2200);
+      setTimeout(() => { b.textContent = T.copy; delete b.dataset.done; }, 2200);
     });
   }
 
@@ -41,7 +46,7 @@
     .then((r) => (r.ok ? r.json() : Promise.reject(new Error(String(r.status)))))
     .then((rel) => {
       const ver = String(rel.tag_name || '').replace(/^v/, '');
-      if (/^\d+\.\d+\.\d+/.test(ver)) for (const el of document.querySelectorAll('[data-version]')) el.textContent = `Versi ${ver}`;
+      if (/^\d+\.\d+\.\d+/.test(ver)) for (const el of document.querySelectorAll('[data-version]')) el.textContent = `${T.version} ${ver}`;
       for (const a of rel.assets || []) {
         const m = /^SSH-Deck-mac-(arm64|x64)\.dmg$/.exec(a.name);
         if (!m) continue;

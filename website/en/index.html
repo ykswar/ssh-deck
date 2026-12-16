@@ -1,0 +1,192 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>SSH Deck — SSH, SFTP, serial console and RDP for Mac</title>
+  <meta name="description" content="A MobaXterm alternative for macOS: SSH, an SFTP panel, a serial console for network gear, and Remote Desktop inside a tab. Free and open source.">
+  <meta property="og:title" content="SSH Deck — SSH, SFTP, serial console and RDP for Mac">
+  <meta property="og:description" content="A MobaXterm alternative for macOS. Free and open source (MIT).">
+  <meta property="og:type" content="website">
+  <meta property="og:image" content="https://ssh-deck.vercel.app/assets/og.jpg">
+  <meta property="og:url" content="https://ssh-deck.vercel.app/en">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="canonical" href="https://ssh-deck.vercel.app/en">
+  <link rel="alternate" hreflang="id" href="https://ssh-deck.vercel.app/">
+  <link rel="alternate" hreflang="en" href="https://ssh-deck.vercel.app/en">
+  <meta name="theme-color" content="#EEF3F8">
+  <link rel="icon" type="image/png" href="/assets/favicon-64.png">
+  <link rel="apple-touch-icon" href="/assets/apple-touch-icon.png">
+  <link rel="preload" href="/assets/fonts/martian-mono.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="/assets/site.css">
+</head>
+<body>
+  <a class="skip" href="#main">Skip to content</a>
+
+  <header class="nav">
+    <a class="brand" href="#" aria-label="SSH Deck, back to top">
+      <img src="/assets/favicon-64.png" alt="" width="28" height="28">
+      <span>SSH Deck</span>
+    </a>
+    <nav aria-label="Main navigation">
+      <a href="#features">Features</a>
+      <a href="#install">Install</a>
+      <a href="/demo">Demo</a>
+      <a href="https://github.com/ykswar/ssh-deck">GitHub</a>
+      <a class="lang" href="/" hreflang="id" lang="id">Bahasa Indonesia</a>
+    </nav>
+    <a class="btn btn-small" href="#install">Download</a>
+  </header>
+
+  <main id="main">
+    <section class="hero">
+      <h1>SSH, SFTP, console cable, and RDP. One&nbsp;app on your&nbsp;Mac.</h1>
+      <p class="lede">SSH Deck is a MobaXterm alternative for macOS: sessions saved in groups, a file panel next to the terminal, a serial console for network gear, and Windows desktops inside a tab. Free and open source.</p>
+      <p class="lang-note">The app’s interface is in Indonesian for now.</p>
+      <div class="cta">
+        <a class="btn btn-primary" data-dl="arm64" href="https://github.com/ykswar/ssh-deck/releases/latest/download/SSH-Deck-mac-arm64.dmg">Download for Apple Silicon</a>
+        <a class="btn btn-ghost" data-dl="x64" href="https://github.com/ykswar/ssh-deck/releases/latest/download/SSH-Deck-mac-x64.dmg">Intel Mac</a>
+      </div>
+      <p class="meta"><span data-version>Version 1.2.0</span>, macOS 13 Ventura or later. <a href="/demo">Try the demo in your browser</a> before installing.</p>
+    </section>
+
+    <section class="showcase" aria-label="App screens">
+      <div class="tabs" role="tablist" aria-label="Choose a screen">
+        <button role="tab" id="t-ssh" aria-controls="p-ssh" aria-selected="true" data-c="blue"><span class="dot"></span>SSH + SFTP</button>
+        <button role="tab" id="t-serial" aria-controls="p-serial" aria-selected="false" tabindex="-1" data-c="green"><span class="dot"></span>Serial console</button>
+        <button role="tab" id="t-rdp" aria-controls="p-rdp" aria-selected="false" tabindex="-1" data-c="orange"><span class="dot"></span>Remote Desktop</button>
+        <button role="tab" id="t-light" aria-controls="p-light" aria-selected="false" tabindex="-1" data-c="violet"><span class="dot"></span>Light theme</button>
+      </div>
+
+      <div class="panel" role="tabpanel" id="p-ssh" aria-labelledby="t-ssh">
+        <img src="/assets/shot-ssh-1x.webp" srcset="/assets/shot-ssh-1x.webp 1x, /assets/shot-ssh.webp 2x" width="1280" height="800" alt="SSH Deck with an SSH terminal to a router on the left and an SFTP file panel on the right">
+        <p>A terminal with an SFTP panel beside it. Drag files from Finder onto the panel to upload.</p>
+      </div>
+      <div class="panel" role="tabpanel" id="p-serial" aria-labelledby="t-serial" hidden>
+        <img src="/assets/shot-serial-1x.webp" srcset="/assets/shot-serial-1x.webp 1x, /assets/shot-serial.webp 2x" width="1280" height="800" alt="Serial console to a Palo Alto firewall showing show system info output" loading="lazy">
+        <p>Plug a USB console cable into a Palo Alto, Cisco, or FortiGate. Pick the port and baud rate, and you’re in.</p>
+      </div>
+      <div class="panel" role="tabpanel" id="p-rdp" aria-labelledby="t-rdp" hidden>
+        <img src="/assets/shot-rdp-1x.webp" srcset="/assets/shot-rdp-1x.webp 1x, /assets/shot-rdp.webp 2x" width="1280" height="800" alt="A Windows desktop inside an SSH Deck tab with Notepad and Command Prompt" loading="lazy">
+        <p>A Windows desktop in its own tab, through Apache Guacamole. ⌘C and ⌘V become Ctrl+C and Ctrl+V. The desktop in this picture is simulated by the demo.</p>
+      </div>
+      <div class="panel" role="tabpanel" id="p-light" aria-labelledby="t-light" hidden>
+        <img src="/assets/shot-light-1x.webp" srcset="/assets/shot-light-1x.webp 1x, /assets/shot-light.webp 2x" width="1280" height="800" alt="SSH Deck in the light theme showing the SFTP file browser" loading="lazy">
+        <p>Light and dark themes, or follow your macOS setting.</p>
+      </div>
+    </section>
+
+    <section class="features" id="features">
+      <h2>What’s inside</h2>
+
+      <div class="group" data-c="cable">
+        <h3>Connections</h3>
+        <dl>
+          <div><dt>SSH</dt><dd>Password, private key, ssh-agent, and keyboard-interactive 2FA. Host keys are verified on first connect, with a loud warning if they change.</dd></div>
+          <div><dt>SFTP</dt><dd>Upload and download files and folders, drag &amp; drop from Finder, rename, chmod, and move the terminal to the folder you’re browsing.</dd></div>
+          <div><dt>Serial console</dt><dd>Set baud rate, parity, stop bits, and flow control, and send Break. Long config pastes are sent slowly so no characters get dropped.</dd></div>
+          <div><dt>Remote Desktop</dt><dd>RDP inside a tab with a resolution that follows the window size, two-way clipboard, NLA, and RD Gateway. Any session can open in Microsoft Windows App instead.</dd></div>
+        </dl>
+      </div>
+
+      <div class="group" data-c="amber">
+        <h3>Daily work</h3>
+        <dl>
+          <div><dt>Sessions &amp; groups</dt><dd>Save sessions, group them by customer or site, color-code them, and find them fast.</dd></div>
+          <div><dt>Quick connect</dt><dd>Type <code>user@host:port</code>, a full <code>ssh</code> command with its options, or <code>rdp://host</code>.</dd></div>
+          <div><dt>History</dt><dd>Connection history with time, duration, and error messages. Double-click to reconnect.</dd></div>
+          <div><dt>Console recording</dt><dd>Record terminal output, then export it to .txt or .log for your work reports.</dd></div>
+        </dl>
+      </div>
+
+      <div class="group" data-c="led">
+        <h3>Security</h3>
+        <dl>
+          <div><dt>Encrypted passwords</dt><dd>Passwords and passphrases are encrypted with a key kept in the macOS Keychain, never stored as plaintext.</dd></div>
+          <div><dt>Server verification</dt><dd>SSH host keys and RDP certificates are checked on every connect. Changed ones are rejected.</dd></div>
+          <div><dt>Isolated app</dt><dd>The interface runs without Node.js access, with a strict CSP and Electron fuses enabled.</dd></div>
+          <div><dt>Open builds</dt><dd>Releases are built by GitHub Actions straight from the code in the repo, with SHA-256 checksums.</dd></div>
+        </dl>
+      </div>
+    </section>
+
+    <section class="install" id="install">
+      <h2>Install in two minutes</h2>
+      <ol class="steps">
+        <li>
+          <h3>Download the DMG for your Mac</h3>
+          <p>Check the chip under the Apple menu, About This Mac.</p>
+          <div class="cta">
+            <a class="btn btn-primary" data-dl="arm64" href="https://github.com/ykswar/ssh-deck/releases/latest/download/SSH-Deck-mac-arm64.dmg">Apple Silicon (M1–M4)<span class="size" data-size="arm64"></span></a>
+            <a class="btn btn-ghost" data-dl="x64" href="https://github.com/ykswar/ssh-deck/releases/latest/download/SSH-Deck-mac-x64.dmg">Intel<span class="size" data-size="x64"></span></a>
+          </div>
+        </li>
+        <li>
+          <h3>Drag SSH Deck to Applications</h3>
+          <p>Open the DMG and drag the SSH Deck icon into the Applications folder.</p>
+        </li>
+        <li>
+          <h3>Allow the app to open</h3>
+          <p>SSH Deck isn’t notarized by Apple because it’s a free project without an Apple Developer ID. Run this once in Terminal:</p>
+          <div class="code"><code>xattr -cr "/Applications/SSH Deck.app"</code><button class="copy" type="button" data-copy='xattr -cr "/Applications/SSH Deck.app"'>Copy</button></div>
+          <p class="note">Or open the app once, then go to System Settings, Privacy &amp; Security, and click Open Anyway.</p>
+        </li>
+        <li>
+          <h3>Optional: Remote Desktop inside a tab</h3>
+          <p>Install Docker Desktop or OrbStack, then click <strong>Jalankan guacd otomatis</strong> (start guacd automatically) the first time you open an RDP session. Or run it yourself:</p>
+          <div class="code"><code>docker run -d --name sshdeck-guacd --restart unless-stopped -p 127.0.0.1:4822:4822 guacamole/guacd:1.6.0</code><button class="copy" type="button" data-copy="docker run -d --name sshdeck-guacd --restart unless-stopped -p 127.0.0.1:4822:4822 guacamole/guacd:1.6.0">Copy</button></div>
+        </li>
+      </ol>
+    </section>
+
+    <section class="demo">
+      <div>
+        <h2>Not ready to install? Try the demo.</h2>
+        <p>The same SSH Deck interface, running in your browser with sample data. Every connection in the demo is simulated, including the Windows desktop.</p>
+      </div>
+      <a class="btn btn-primary" href="/demo">Open demo</a>
+    </section>
+
+    <section class="oss">
+      <h2>Open source, MIT license</h2>
+      <p>The full source is on GitHub. Report bugs in issues and send fixes as pull requests. Built with Electron, xterm.js, ssh2, and Apache Guacamole.</p>
+      <ul class="links">
+        <li><a href="https://github.com/ykswar/ssh-deck">View the code on GitHub</a></li>
+        <li><a href="https://github.com/ykswar/ssh-deck/releases">Release notes</a></li>
+        <li><a href="https://github.com/ykswar/ssh-deck/security/advisories/new">Report a security issue</a></li>
+      </ul>
+    </section>
+
+    <section class="faq" aria-labelledby="faq-h">
+      <h2 id="faq-h">Common questions</h2>
+      <details>
+        <summary>Why does macOS say Apple can’t check this app?</summary>
+        <p>Apps distributed outside the App Store need to be notarized with a paid Apple Developer ID. SSH Deck is only ad-hoc signed, so macOS asks for permission once. The <code>xattr -cr</code> command in the install steps removes the quarantine flag from the file you downloaded. If in doubt, compare the file against <code>SHA256SUMS.txt</code> on the release page, or build it yourself from source.</p>
+      </details>
+      <details>
+        <summary>Do I need Docker?</summary>
+        <p>No. Docker is only needed for Remote Desktop inside a tab. SSH, SFTP, and the serial console work without it, and RDP sessions can still open in Microsoft Windows App.</p>
+      </details>
+      <details>
+        <summary>Is there a Windows or Linux version?</summary>
+        <p>No. SSH Deck is built for macOS only.</p>
+      </details>
+      <details>
+        <summary>Is the app available in English?</summary>
+        <p>Not yet. The interface is currently in Indonesian. Pull requests for an English interface are welcome.</p>
+      </details>
+      <details>
+        <summary>Where is my data stored?</summary>
+        <p>On your own Mac, in <code>~/Library/Application Support/SSH Deck</code>. No account, no server, and no telemetry.</p>
+      </details>
+    </section>
+  </main>
+
+  <footer class="foot">
+    <p>SSH Deck is made by Yoga Koswara. MIT license.</p>
+    <p>Not affiliated with MobaXterm, Microsoft, Apple, or the Apache Software Foundation.</p>
+  </footer>
+
+  <script src="/assets/site.js" defer></script>
+</body>
+</html>
