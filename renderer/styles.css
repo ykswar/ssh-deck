@@ -132,6 +132,13 @@ textarea.input { height: auto; padding: 8px 10px; resize: vertical; font-family:
   -webkit-app-region: drag;
 }
 .titlebar button, .titlebar input, .titlebar form { -webkit-app-region: no-drag; }
+/* Windows: tombol jendela bawaan (overlay) ada di kanan, lebar ±138px; tidak ada traffic light di kiri. */
+.platform-win32 .titlebar { padding: 0 calc(100vw - env(titlebar-area-x, 0px) - env(titlebar-area-width, calc(100vw - 138px)) + 8px) 0 6px; }
+.platform-linux .titlebar { padding-left: 6px; }
+.menu-btn { margin-right: -6px; }
+.platform-win32, .platform-linux { --font-ui: "Segoe UI Variable Text", "Segoe UI", system-ui, Roboto, "Noto Sans", sans-serif; }
+.platform-win32 { --font-mono: "Cascadia Mono", Consolas, "Courier New", monospace; }
+.platform-linux { --font-mono: "DejaVu Sans Mono", "Liberation Mono", Consolas, monospace; }
 .brand { display: flex; align-items: center; gap: 8px; font-weight: 650; letter-spacing: 0.2px; white-space: nowrap; }
 .brand-logo {
   width: 24px; height: 24px; border-radius: 7px; display: grid; place-items: center; color: #fff;

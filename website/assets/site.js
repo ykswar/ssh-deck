@@ -40,6 +40,16 @@
     });
   }
 
+  // ---- pengunjung Windows: tombol Windows jadi yang utama
+  if (/Windows/i.test(navigator.userAgent)) {
+    const cta = document.querySelector('.hero .cta');
+    const w = cta && cta.querySelector('[data-win]');
+    if (w) {
+      for (const b of cta.querySelectorAll('.btn')) { b.classList.toggle('btn-primary', b === w); b.classList.toggle('btn-ghost', b !== w); }
+      cta.prepend(w);
+    }
+  }
+
   // ---- versi & ukuran file dari rilis terbaru di GitHub (halaman tetap jalan bila gagal)
   const mb = (n) => `${Math.round(n / 1048576)} MB`;
   fetch('https://api.github.com/repos/ykswar/ssh-deck/releases/latest', { headers: { Accept: 'application/vnd.github+json' } })
@@ -48,6 +58,13 @@
       const ver = String(rel.tag_name || '').replace(/^v/, '');
       if (/^\d+\.\d+\.\d+/.test(ver)) for (const el of document.querySelectorAll('[data-version]')) el.textContent = `${T.version} ${ver}`;
       for (const a of rel.assets || []) {
+        // Tombol Windows menuju halaman rilis; diarahkan ke file langsung hanya bila installer-nya memang sudah ada
+        const w = /^SSH-Deck-win-(arm64|x64)-setup\.exe$/.exec(a.name);
+        if (w) {
+          for (const el of document.querySelectorAll(`[data-win="${w[1]}"]`)) el.href = `https://github.com/ykswar/ssh-deck/releases/latest/download/${a.name}`;
+          for (const el of document.querySelectorAll(`[data-size="win-${w[1]}"]`)) el.textContent = mb(a.size);
+          continue;
+        }
         const m = /^SSH-Deck-mac-(arm64|x64)\.dmg$/.exec(a.name);
         if (!m) continue;
         for (const el of document.querySelectorAll(`[data-size="${m[1]}"]`)) el.textContent = mb(a.size);

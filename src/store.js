@@ -10,7 +10,9 @@ const crypto = require('crypto');
 const DEFAULT_SETTINGS = {
   theme: 'system',            // system | dark | light
   fontSize: 13,
-  fontFamily: 'Menlo, Monaco, "SF Mono", Consolas, monospace',
+  fontFamily: process.platform === 'win32'
+    ? '"Cascadia Mono", Consolas, "Courier New", monospace'
+    : 'Menlo, Monaco, "SF Mono", Consolas, monospace',
   scrollback: 10000,
   copyOnSelect: true,
   rightClickPaste: true,

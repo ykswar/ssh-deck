@@ -3,10 +3,10 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>SSH Deck — SSH, SFTP, serial console dan RDP untuk Mac</title>
-  <meta name="description" content="Alternatif MobaXterm untuk macOS: SSH, panel SFTP, serial console untuk perangkat jaringan, dan Remote Desktop di dalam tab. Gratis dan open source.">
-  <meta property="og:title" content="SSH Deck — SSH, SFTP, serial console dan RDP untuk Mac">
-  <meta property="og:description" content="Alternatif MobaXterm untuk macOS. Gratis dan open source (MIT).">
+  <title>SSH Deck — SSH, SFTP, serial console dan RDP untuk Mac dan Windows</title>
+  <meta name="description" content="SSH, panel SFTP, serial console untuk perangkat jaringan, dan Remote Desktop dalam satu app untuk Mac dan Windows. Gratis dan open source.">
+  <meta property="og:title" content="SSH Deck — SSH, SFTP, serial console dan RDP untuk Mac dan Windows">
+  <meta property="og:description" content="Alternatif MobaXterm untuk Mac dan Windows. Gratis dan open source (MIT).">
   <meta property="og:type" content="website">
   <meta property="og:image" content="https://ssh-deck.vercel.app/assets/og.jpg">
   <meta property="og:url" content="https://ssh-deck.vercel.app/">
@@ -18,7 +18,7 @@
   <link rel="icon" type="image/png" href="assets/favicon-64.png">
   <link rel="apple-touch-icon" href="assets/apple-touch-icon.png">
   <link rel="preload" href="assets/fonts/martian-mono.woff2" as="font" type="font/woff2" crossorigin>
-  <link rel="stylesheet" href="assets/site.css?v=2">
+  <link rel="stylesheet" href="assets/site.css?v=3">
 </head>
 <body>
   <a class="skip" href="#main">Langsung ke konten</a>
@@ -40,13 +40,14 @@
 
   <main id="main">
     <section class="hero">
-      <h1>SSH, SFTP, kabel console, dan RDP. Satu&nbsp;app di&nbsp;Mac.</h1>
-      <p class="lede">SSH Deck adalah alternatif MobaXterm untuk macOS: session tersimpan per group, panel file di samping terminal, serial console untuk perangkat jaringan, dan desktop Windows di dalam tab. Gratis dan open source.</p>
+      <h1>SSH, SFTP, kabel console, dan RDP. Satu&nbsp;app.</h1>
+      <p class="lede">SSH Deck adalah alternatif MobaXterm untuk Mac dan Windows: session tersimpan per group, panel file di samping terminal, serial console untuk perangkat jaringan, dan Remote Desktop. Gratis dan open source.</p>
       <div class="cta">
-        <a class="btn btn-primary" data-dl="arm64" href="https://github.com/ykswar/ssh-deck/releases/latest/download/SSH-Deck-mac-arm64.dmg">Download untuk Apple Silicon</a>
+        <a class="btn btn-primary" data-dl="arm64" href="https://github.com/ykswar/ssh-deck/releases/latest/download/SSH-Deck-mac-arm64.dmg">Mac Apple Silicon</a>
         <a class="btn btn-ghost" data-dl="x64" href="https://github.com/ykswar/ssh-deck/releases/latest/download/SSH-Deck-mac-x64.dmg">Mac Intel</a>
+        <a class="btn btn-ghost" data-win="x64" href="https://github.com/ykswar/ssh-deck/releases/latest">Windows</a>
       </div>
-      <p class="meta"><span data-version>Versi 1.2.0</span>, macOS 13 Ventura atau lebih baru. <a href="demo/index.html">Coba demonya di browser</a> sebelum install.</p>
+      <p class="meta"><span data-version>Versi 1.2.0</span>, macOS 13 ke atas atau Windows 10/11. <a href="demo/index.html">Coba demonya di browser</a> sebelum install.</p>
     </section>
 
     <section class="showcase" aria-label="Tampilan aplikasi">
@@ -59,7 +60,7 @@
 
       <div class="panel" role="tabpanel" id="p-ssh" aria-labelledby="t-ssh">
         <img src="assets/shot-ssh-1x.webp" srcset="assets/shot-ssh-1x.webp 1x, assets/shot-ssh.webp 2x" width="1280" height="800" alt="SSH Deck dengan terminal SSH ke router di kiri dan panel SFTP berisi file di kanan">
-        <p>Terminal dengan panel SFTP di sampingnya. Seret file dari Finder ke panel untuk upload.</p>
+        <p>Terminal dengan panel SFTP di sampingnya. Seret file dari Finder atau Explorer ke panel untuk upload.</p>
       </div>
       <div class="panel" role="tabpanel" id="p-serial" aria-labelledby="t-serial" hidden>
         <img src="assets/shot-serial-1x.webp" srcset="assets/shot-serial-1x.webp 1x, assets/shot-serial.webp 2x" width="1280" height="800" alt="Serial console ke firewall Palo Alto menampilkan output show system info" loading="lazy">
@@ -67,11 +68,11 @@
       </div>
       <div class="panel" role="tabpanel" id="p-rdp" aria-labelledby="t-rdp" hidden>
         <img src="assets/shot-rdp-1x.webp" srcset="assets/shot-rdp-1x.webp 1x, assets/shot-rdp.webp 2x" width="1280" height="800" alt="Desktop Windows tampil di dalam tab SSH Deck dengan Notepad dan Command Prompt" loading="lazy">
-        <p>Desktop Windows di tab sendiri, lewat Apache Guacamole. ⌘C dan ⌘V menjadi Ctrl+C dan Ctrl+V. Desktop di gambar ini simulasi dari demo.</p>
+        <p>Di Mac, desktop Windows tampil di tab sendiri lewat Apache Guacamole. ⌘C dan ⌘V menjadi Ctrl+C dan Ctrl+V. Desktop di gambar ini simulasi dari demo.</p>
       </div>
       <div class="panel" role="tabpanel" id="p-light" aria-labelledby="t-light" hidden>
         <img src="assets/shot-light-1x.webp" srcset="assets/shot-light-1x.webp 1x, assets/shot-light.webp 2x" width="1280" height="800" alt="SSH Deck tema terang membuka file browser SFTP" loading="lazy">
-        <p>Tema terang dan gelap, atau ikut pengaturan macOS.</p>
+        <p>Tema terang dan gelap, atau ikut pengaturan sistem.</p>
       </div>
     </section>
 
@@ -82,9 +83,9 @@
         <h3>Koneksi</h3>
         <dl>
           <div><dt>SSH</dt><dd>Password, private key, ssh-agent, dan 2FA keyboard-interactive. Host key diverifikasi saat pertama connect, dan peringatan keras bila berubah.</dd></div>
-          <div><dt>SFTP</dt><dd>Upload dan download file maupun folder, drag &amp; drop dari Finder, rename, chmod, dan pindahkan terminal ke folder yang sedang dibuka.</dd></div>
+          <div><dt>SFTP</dt><dd>Upload dan download file maupun folder, drag &amp; drop dari Finder atau Explorer, rename, chmod, dan pindahkan terminal ke folder yang sedang dibuka.</dd></div>
           <div><dt>Serial console</dt><dd>Atur baud rate, parity, stop bit, flow control, dan kirim Break. Paste konfigurasi panjang dikirim pelan supaya tidak ada karakter yang hilang.</dd></div>
-          <div><dt>Remote Desktop</dt><dd>RDP di dalam tab dengan resolusi yang mengikuti ukuran jendela, clipboard dua arah, NLA, dan RD Gateway. Per session bisa dibuka di Microsoft Windows App.</dd></div>
+          <div><dt>Remote Desktop</dt><dd>Di Mac, RDP tampil di dalam tab dengan resolusi yang mengikuti jendela, atau dibuka di Microsoft Windows App. Di Windows, session dibuka di Remote Desktop Connection bawaan, tanpa Docker.</dd></div>
         </dl>
       </div>
 
@@ -101,8 +102,8 @@
       <div class="group" data-c="led">
         <h3>Keamanan</h3>
         <dl>
-          <div><dt>Password terenkripsi</dt><dd>Password dan passphrase dienkripsi dengan kunci di Keychain macOS, tidak pernah tersimpan sebagai plaintext.</dd></div>
-          <div><dt>Verifikasi server</dt><dd>Host key SSH dan sertifikat RDP dicek setiap connect. Yang berubah ditolak.</dd></div>
+          <div><dt>Password terenkripsi</dt><dd>Password dan passphrase dienkripsi lewat Keychain di Mac atau DPAPI di Windows, tidak pernah tersimpan sebagai plaintext.</dd></div>
+          <div><dt>Verifikasi server</dt><dd>Host key SSH dicek setiap connect, dan kamu diperingatkan bila berubah. Sertifikat RDP di dalam tab ikut diverifikasi.</dd></div>
           <div><dt>App terisolasi</dt><dd>Tampilan berjalan tanpa akses Node.js, dengan CSP ketat dan Electron fuses aktif.</dd></div>
           <div><dt>Build terbuka</dt><dd>Rilis dibuat GitHub Actions langsung dari kode di repo, lengkap dengan checksum SHA-256.</dd></div>
         </dl>
@@ -111,6 +112,7 @@
 
     <section class="install" id="install">
       <h2>Pasang dalam dua menit</h2>
+      <h3 class="os">Mac</h3>
       <ol class="steps">
         <li>
           <h3>Download DMG sesuai Mac kamu</h3>
@@ -134,6 +136,25 @@
           <h3>Opsional: Remote Desktop di dalam tab</h3>
           <p>Pasang Docker Desktop atau OrbStack, lalu klik <strong>Jalankan guacd otomatis</strong> saat pertama membuka session RDP. Atau jalankan sendiri:</p>
           <div class="code"><code>docker run -d --name sshdeck-guacd --restart unless-stopped -p 127.0.0.1:4822:4822 guacamole/guacd:1.6.0</code><button class="copy" type="button" data-copy="docker run -d --name sshdeck-guacd --restart unless-stopped -p 127.0.0.1:4822:4822 guacamole/guacd:1.6.0">Salin</button></div>
+        </li>
+      </ol>
+      <h3 class="os" id="install-windows">Windows</h3>
+      <ol class="steps">
+        <li>
+          <h3>Download installer</h3>
+          <p>Untuk PC Intel atau AMD pilih 64-bit. Pilih ARM64 hanya untuk laptop Snapdragon.</p>
+          <div class="cta">
+            <a class="btn btn-primary" data-win="x64" href="https://github.com/ykswar/ssh-deck/releases/latest">Windows 64-bit<span class="size" data-size="win-x64"></span></a>
+            <a class="btn btn-ghost" data-win="arm64" href="https://github.com/ykswar/ssh-deck/releases/latest">Windows ARM64<span class="size" data-size="win-arm64"></span></a>
+          </div>
+        </li>
+        <li>
+          <h3>Izinkan installer berjalan</h3>
+          <p>Installer belum punya sertifikat code signing, jadi SmartScreen bisa menampilkan peringatan. Klik <strong>More info</strong>, lalu <strong>Run anyway</strong>. Kalau ragu, cocokkan dulu dengan <code>SHA256SUMS.txt</code> di halaman rilis.</p>
+        </li>
+        <li>
+          <h3>Pasang dan buka</h3>
+          <p>Ikuti installer, tidak perlu hak administrator. Remote Desktop langsung bisa dipakai tanpa Docker.</p>
         </li>
       </ol>
     </section>
@@ -164,15 +185,15 @@
       </details>
       <details>
         <summary>Apakah Docker wajib?</summary>
-        <p>Tidak. Docker hanya dibutuhkan untuk Remote Desktop di dalam tab. SSH, SFTP, dan serial console berjalan tanpa Docker, dan session RDP tetap bisa dibuka di Microsoft Windows App.</p>
+        <p>Tidak. Di Windows, Docker tidak dipakai sama sekali. Di Mac, Docker hanya dibutuhkan untuk Remote Desktop di dalam tab. SSH, SFTP, dan serial console berjalan tanpa Docker, dan session RDP di Mac tetap bisa dibuka di Microsoft Windows App.</p>
       </details>
       <details>
-        <summary>Ada versi Windows atau Linux?</summary>
-        <p>Tidak. SSH Deck dibuat khusus untuk macOS.</p>
+        <summary>Apa bedanya versi Mac dan Windows?</summary>
+        <p>Fitur dan tampilannya sama, kecuali dua hal. Remote Desktop di Windows terbuka di Remote Desktop Connection, bukan di dalam tab. Shortcut di Windows memakai Ctrl+Shift supaya tidak bentrok dengan tombol Ctrl di terminal. Versi Linux belum ada.</p>
       </details>
       <details>
         <summary>Di mana data saya disimpan?</summary>
-        <p>Di Mac kamu sendiri, di <code>~/Library/Application Support/SSH Deck</code>. Tidak ada akun, tidak ada server, dan tidak ada telemetri.</p>
+        <p>Di komputer kamu sendiri: <code>~/Library/Application Support/SSH Deck</code> di Mac, <code>%APPDATA%\SSH Deck</code> di Windows. Tidak ada akun, tidak ada server, dan tidak ada telemetri.</p>
       </details>
     </section>
   </main>
@@ -182,6 +203,6 @@
     <p>Tidak berafiliasi dengan MobaXterm, Microsoft, Apple, maupun Apache Software Foundation.</p>
   </footer>
 
-  <script src="assets/site.js?v=2" defer></script>
+  <script src="assets/site.js?v=3" defer></script>
 </body>
 </html>

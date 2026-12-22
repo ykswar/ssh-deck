@@ -3,10 +3,10 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>SSH Deck — SSH, SFTP, serial console and RDP for Mac</title>
-  <meta name="description" content="A MobaXterm alternative for macOS: SSH, an SFTP panel, a serial console for network gear, and Remote Desktop inside a tab. Free and open source.">
-  <meta property="og:title" content="SSH Deck — SSH, SFTP, serial console and RDP for Mac">
-  <meta property="og:description" content="A MobaXterm alternative for macOS. Free and open source (MIT).">
+  <title>SSH Deck — SSH, SFTP, serial console and RDP for Mac and Windows</title>
+  <meta name="description" content="SSH, an SFTP panel, a serial console for network gear, and Remote Desktop in one app for Mac and Windows. Free and open source.">
+  <meta property="og:title" content="SSH Deck — SSH, SFTP, serial console and RDP for Mac and Windows">
+  <meta property="og:description" content="A MobaXterm alternative for Mac and Windows. Free and open source (MIT).">
   <meta property="og:type" content="website">
   <meta property="og:image" content="https://ssh-deck.vercel.app/assets/og.jpg">
   <meta property="og:url" content="https://ssh-deck.vercel.app/en">
@@ -18,7 +18,7 @@
   <link rel="icon" type="image/png" href="/assets/favicon-64.png">
   <link rel="apple-touch-icon" href="/assets/apple-touch-icon.png">
   <link rel="preload" href="/assets/fonts/martian-mono.woff2" as="font" type="font/woff2" crossorigin>
-  <link rel="stylesheet" href="/assets/site.css?v=2">
+  <link rel="stylesheet" href="/assets/site.css?v=3">
 </head>
 <body>
   <a class="skip" href="#main">Skip to content</a>
@@ -40,14 +40,15 @@
 
   <main id="main">
     <section class="hero">
-      <h1>SSH, SFTP, console cable, and RDP. One&nbsp;app on your&nbsp;Mac.</h1>
-      <p class="lede">SSH Deck is a MobaXterm alternative for macOS: sessions saved in groups, a file panel next to the terminal, a serial console for network gear, and Windows desktops inside a tab. Free and open source.</p>
+      <h1>SSH, SFTP, console cable, and RDP. One&nbsp;app.</h1>
+      <p class="lede">SSH Deck is a MobaXterm alternative for Mac and Windows: sessions saved in groups, a file panel next to the terminal, a serial console for network gear, and Remote Desktop. Free and open source.</p>
       <p class="lang-note">The app’s interface is in Indonesian for now.</p>
       <div class="cta">
-        <a class="btn btn-primary" data-dl="arm64" href="https://github.com/ykswar/ssh-deck/releases/latest/download/SSH-Deck-mac-arm64.dmg">Download for Apple Silicon</a>
+        <a class="btn btn-primary" data-dl="arm64" href="https://github.com/ykswar/ssh-deck/releases/latest/download/SSH-Deck-mac-arm64.dmg">Apple Silicon Mac</a>
         <a class="btn btn-ghost" data-dl="x64" href="https://github.com/ykswar/ssh-deck/releases/latest/download/SSH-Deck-mac-x64.dmg">Intel Mac</a>
+        <a class="btn btn-ghost" data-win="x64" href="https://github.com/ykswar/ssh-deck/releases/latest">Windows</a>
       </div>
-      <p class="meta"><span data-version>Version 1.2.0</span>, macOS 13 Ventura or later. <a href="/demo">Try the demo in your browser</a> before installing.</p>
+      <p class="meta"><span data-version>Version 1.2.0</span>, macOS 13 or later, or Windows 10/11. <a href="/demo">Try the demo in your browser</a> before installing.</p>
     </section>
 
     <section class="showcase" aria-label="App screens">
@@ -60,7 +61,7 @@
 
       <div class="panel" role="tabpanel" id="p-ssh" aria-labelledby="t-ssh">
         <img src="/assets/shot-ssh-1x.webp" srcset="/assets/shot-ssh-1x.webp 1x, /assets/shot-ssh.webp 2x" width="1280" height="800" alt="SSH Deck with an SSH terminal to a router on the left and an SFTP file panel on the right">
-        <p>A terminal with an SFTP panel beside it. Drag files from Finder onto the panel to upload.</p>
+        <p>A terminal with an SFTP panel beside it. Drag files from Finder or Explorer onto the panel to upload.</p>
       </div>
       <div class="panel" role="tabpanel" id="p-serial" aria-labelledby="t-serial" hidden>
         <img src="/assets/shot-serial-1x.webp" srcset="/assets/shot-serial-1x.webp 1x, /assets/shot-serial.webp 2x" width="1280" height="800" alt="Serial console to a Palo Alto firewall showing show system info output" loading="lazy">
@@ -68,11 +69,11 @@
       </div>
       <div class="panel" role="tabpanel" id="p-rdp" aria-labelledby="t-rdp" hidden>
         <img src="/assets/shot-rdp-1x.webp" srcset="/assets/shot-rdp-1x.webp 1x, /assets/shot-rdp.webp 2x" width="1280" height="800" alt="A Windows desktop inside an SSH Deck tab with Notepad and Command Prompt" loading="lazy">
-        <p>A Windows desktop in its own tab, through Apache Guacamole. ⌘C and ⌘V become Ctrl+C and Ctrl+V. The desktop in this picture is simulated by the demo.</p>
+        <p>On a Mac, a Windows desktop opens in its own tab through Apache Guacamole. ⌘C and ⌘V become Ctrl+C and Ctrl+V. The desktop in this picture is simulated by the demo.</p>
       </div>
       <div class="panel" role="tabpanel" id="p-light" aria-labelledby="t-light" hidden>
         <img src="/assets/shot-light-1x.webp" srcset="/assets/shot-light-1x.webp 1x, /assets/shot-light.webp 2x" width="1280" height="800" alt="SSH Deck in the light theme showing the SFTP file browser" loading="lazy">
-        <p>Light and dark themes, or follow your macOS setting.</p>
+        <p>Light and dark themes, or follow your system setting.</p>
       </div>
     </section>
 
@@ -83,9 +84,9 @@
         <h3>Connections</h3>
         <dl>
           <div><dt>SSH</dt><dd>Password, private key, ssh-agent, and keyboard-interactive 2FA. Host keys are verified on first connect, with a loud warning if they change.</dd></div>
-          <div><dt>SFTP</dt><dd>Upload and download files and folders, drag &amp; drop from Finder, rename, chmod, and move the terminal to the folder you’re browsing.</dd></div>
+          <div><dt>SFTP</dt><dd>Upload and download files and folders, drag &amp; drop from Finder or Explorer, rename, chmod, and move the terminal to the folder you’re browsing.</dd></div>
           <div><dt>Serial console</dt><dd>Set baud rate, parity, stop bits, and flow control, and send Break. Long config pastes are sent slowly so no characters get dropped.</dd></div>
-          <div><dt>Remote Desktop</dt><dd>RDP inside a tab with a resolution that follows the window size, two-way clipboard, NLA, and RD Gateway. Any session can open in Microsoft Windows App instead.</dd></div>
+          <div><dt>Remote Desktop</dt><dd>On a Mac, RDP runs inside a tab that follows the window size, or opens in Microsoft Windows App. On Windows, sessions open in the built-in Remote Desktop Connection, with no Docker.</dd></div>
         </dl>
       </div>
 
@@ -102,8 +103,8 @@
       <div class="group" data-c="led">
         <h3>Security</h3>
         <dl>
-          <div><dt>Encrypted passwords</dt><dd>Passwords and passphrases are encrypted with a key kept in the macOS Keychain, never stored as plaintext.</dd></div>
-          <div><dt>Server verification</dt><dd>SSH host keys and RDP certificates are checked on every connect. Changed ones are rejected.</dd></div>
+          <div><dt>Encrypted passwords</dt><dd>Passwords and passphrases are encrypted through Keychain on a Mac or DPAPI on Windows, never stored as plaintext.</dd></div>
+          <div><dt>Server verification</dt><dd>SSH host keys are checked on every connect, and you’re warned if one changes. RDP certificates are verified too when the desktop runs inside a tab.</dd></div>
           <div><dt>Isolated app</dt><dd>The interface runs without Node.js access, with a strict CSP and Electron fuses enabled.</dd></div>
           <div><dt>Open builds</dt><dd>Releases are built by GitHub Actions straight from the code in the repo, with SHA-256 checksums.</dd></div>
         </dl>
@@ -112,6 +113,7 @@
 
     <section class="install" id="install">
       <h2>Install in two minutes</h2>
+      <h3 class="os">Mac</h3>
       <ol class="steps">
         <li>
           <h3>Download the DMG for your Mac</h3>
@@ -135,6 +137,25 @@
           <h3>Optional: Remote Desktop inside a tab</h3>
           <p>Install Docker Desktop or OrbStack, then click <strong>Jalankan guacd otomatis</strong> (start guacd automatically) the first time you open an RDP session. Or run it yourself:</p>
           <div class="code"><code>docker run -d --name sshdeck-guacd --restart unless-stopped -p 127.0.0.1:4822:4822 guacamole/guacd:1.6.0</code><button class="copy" type="button" data-copy="docker run -d --name sshdeck-guacd --restart unless-stopped -p 127.0.0.1:4822:4822 guacamole/guacd:1.6.0">Copy</button></div>
+        </li>
+      </ol>
+      <h3 class="os" id="install-windows">Windows</h3>
+      <ol class="steps">
+        <li>
+          <h3>Download the installer</h3>
+          <p>Choose 64-bit for an Intel or AMD PC. ARM64 is only for Snapdragon laptops.</p>
+          <div class="cta">
+            <a class="btn btn-primary" data-win="x64" href="https://github.com/ykswar/ssh-deck/releases/latest">Windows 64-bit<span class="size" data-size="win-x64"></span></a>
+            <a class="btn btn-ghost" data-win="arm64" href="https://github.com/ykswar/ssh-deck/releases/latest">Windows ARM64<span class="size" data-size="win-arm64"></span></a>
+          </div>
+        </li>
+        <li>
+          <h3>Allow the installer to run</h3>
+          <p>The installer has no code signing certificate yet, so SmartScreen may show a warning. Click <strong>More info</strong>, then <strong>Run anyway</strong>. If in doubt, compare it against <code>SHA256SUMS.txt</code> on the release page first.</p>
+        </li>
+        <li>
+          <h3>Install and open</h3>
+          <p>Follow the installer; no administrator rights needed. Remote Desktop works right away without Docker.</p>
         </li>
       </ol>
     </section>
@@ -165,11 +186,11 @@
       </details>
       <details>
         <summary>Do I need Docker?</summary>
-        <p>No. Docker is only needed for Remote Desktop inside a tab. SSH, SFTP, and the serial console work without it, and RDP sessions can still open in Microsoft Windows App.</p>
+        <p>No. On Windows, Docker isn’t used at all. On a Mac, it’s only needed for Remote Desktop inside a tab. SSH, SFTP, and the serial console work without it, and RDP sessions on a Mac can still open in Microsoft Windows App.</p>
       </details>
       <details>
-        <summary>Is there a Windows or Linux version?</summary>
-        <p>No. SSH Deck is built for macOS only.</p>
+        <summary>How do the Mac and Windows versions differ?</summary>
+        <p>Features and layout are the same, with two exceptions. Remote Desktop on Windows opens in Remote Desktop Connection rather than inside a tab. Windows shortcuts use Ctrl+Shift so they don’t clash with Ctrl keys in the terminal. There’s no Linux version yet.</p>
       </details>
       <details>
         <summary>Is the app available in English?</summary>
@@ -177,7 +198,7 @@
       </details>
       <details>
         <summary>Where is my data stored?</summary>
-        <p>On your own Mac, in <code>~/Library/Application Support/SSH Deck</code>. No account, no server, and no telemetry.</p>
+        <p>On your own computer: <code>~/Library/Application Support/SSH Deck</code> on a Mac, <code>%APPDATA%\SSH Deck</code> on Windows. No account, no server, and no telemetry.</p>
       </details>
     </section>
   </main>
@@ -187,6 +208,6 @@
     <p>Not affiliated with MobaXterm, Microsoft, Apple, or the Apache Software Foundation.</p>
   </footer>
 
-  <script src="/assets/site.js?v=2" defer></script>
+  <script src="/assets/site.js?v=3" defer></script>
 </body>
 </html>

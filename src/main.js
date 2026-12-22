@@ -6,7 +6,7 @@ const {
   app, BrowserWindow, ipcMain, dialog, Menu, shell, safeStorage, nativeTheme, clipboard,
 } = require('electron');
 const { Store } = require('./store');
-const { SshManager, stamp, ANSI_RE } = require('./sshManager');
+const { SshManager, stamp, ANSI_RE, localName } = require('./sshManager');
 const { GuacManager, startGuacdDocker, dockerCommand, findDocker } = require('./guacManager');
 
 let win = null;
@@ -16,7 +16,20 @@ let guac = null;
 const pending = new Map(); // prompt reqId -> resolve
 let promptSeq = 0;
 
-const isMac = process.platform === 'darwin';
+// ---- platform
+// UI_PLATFORM menentukan tampilan & shortcut. SSHDECK_FORCE_PLATFORM hanya untuk tes di mesin dev
+// (diabaikan di app yang sudah dipaket). Operasi OS (port serial, buka app, Docker) memakai platform asli.
+const OS = process.platform;
+const UI_PLATFORM = !app.isPackaged && ['darwin', 'win32', 'linux'].includes(process.env.SSHDECK_FORCE_PLATFORM)
+  ? process.env.SSHDECK_FORCE_PLATFORM : OS;
+const isMac = OS === 'darwin';
+const isWin = OS === 'win32';
+const uiMac = UI_PLATFORM === 'darwin';
+const uiWin = UI_PLATFORM === 'win32';
+
+// Mode uji otomatis (CI): app dibuka dengan profil sementara, dicek, lalu keluar dengan exit code.
+const SMOKE = process.argv.includes('--smoke-test');
+if (SMOKE) app.setPath('userData', path.join(os.tmpdir(), `sshdeck-smoke-${process.pid}`));
 
 // ---- serial console (Web Serial API di renderer, pemilihan port di sini)
 let preferredPort = '';
@@ -24,7 +37,21 @@ let lastPicked = null;
 const baseName = (p) => String(p || '').split('/').pop();
 const isNoisePort = (p) => /Bluetooth|debug-console|wlan-debug/i.test(`${p.portName || ''} ${p.displayName || ''}`);
 
+const seenPorts = new Set(); // nama port yang pernah terlihat lewat Web Serial (mis. COM3 di Windows)
+const comSort = (a, b) => (parseInt(a.slice(3), 10) || 0) - (parseInt(b.slice(3), 10) || 0) || a.localeCompare(b);
+// Windows: daftar port COM dari registry (HARDWARE\DEVICEMAP\SERIALCOMM), memakai reg.exe bawaan Windows.
+function listWindowsComPorts() {
+  return new Promise((resolve) => {
+    const reg = path.join(process.env.SystemRoot || 'C:\\Windows', 'System32', 'reg.exe');
+    execFile(fs.existsSync(reg) ? reg : 'reg.exe', ['query', 'HKLM\\HARDWARE\\DEVICEMAP\\SERIALCOMM'], { timeout: 5000, windowsHide: true }, (err, stdout) => {
+      const found = new Set(seenPorts);
+      if (!err) for (const m of String(stdout).matchAll(/REG_SZ\s+(COM\d+)\s*$/gim)) found.add(m[1].toUpperCase());
+      resolve([...found].sort(comSort));
+    });
+  });
+}
 function listSerialDevices() {
+  if (isWin) return listWindowsComPorts();
   try {
     if (isMac) return fs.readdirSync('/dev').filter((n) => n.startsWith('cu.') && !/Bluetooth|debug-console|wlan/i.test(n)).sort();
     if (process.platform === 'linux') return fs.readdirSync('/dev').filter((n) => /^tty(USB|ACM)\d+$/.test(n)).sort();
@@ -57,6 +84,7 @@ function setupSerial(ses) {
       });
       chosen = r && r.portId ? ports.find((p) => p.portId === r.portId) || null : null;
     }
+    for (const p of portList) if (p.portName && !isNoisePort(p)) seenPorts.add(baseName(p.portName));
     lastPicked = chosen ? { portName: baseName(chosen.portName), displayName: chosen.displayName || '' } : null;
     callback(chosen ? chosen.portId : '');
   });
@@ -65,6 +93,7 @@ function setupSerial(ses) {
 // ---- RDP: buat file .rdp lalu buka di Microsoft Windows App
 const net = require('net');
 const { execFile } = require('child_process');
+const MSTSC = () => path.join(process.env.SystemRoot || 'C:\\Windows', 'System32', 'mstsc.exe');
 const RDP_APPS = ['/Applications/Windows App.app', '/Applications/Microsoft Remote Desktop.app'];
 const findRdpApp = () => (isMac ? RDP_APPS.find((p) => fs.existsSync(p)) || null : null);
 
@@ -141,6 +170,16 @@ function applyTheme() {
   nativeTheme.themeSource = store.data.settings.theme || 'system';
 }
 
+// Mac: tombol jendela bawaan di kiri. Windows: title bar sendiri + tombol jendela Windows (overlay) di kanan.
+const overlayColors = (dark) => (dark
+  ? { color: '#12161c', symbolColor: '#a7b1be', height: 46 }
+  : { color: '#eceef2', symbolColor: '#444d59', height: 46 });
+function chromeOptions() {
+  if (uiMac) return { titleBarStyle: 'hiddenInset', trafficLightPosition: { x: 14, y: 14 } };
+  if (uiWin) return { titleBarStyle: 'hidden', titleBarOverlay: overlayColors(nativeTheme.shouldUseDarkColors) };
+  return {};
+}
+
 function createWindow() {
   win = new BrowserWindow({
     width: 1320,
@@ -148,8 +187,7 @@ function createWindow() {
     minWidth: 900,
     minHeight: 560,
     title: 'SSH Deck',
-    titleBarStyle: isMac ? 'hiddenInset' : 'default',
-    trafficLightPosition: { x: 14, y: 14 },
+    ...chromeOptions(),
     backgroundColor: nativeTheme.shouldUseDarkColors ? '#0f1216' : '#f6f7f9',
     show: false,
     webPreferences: {
@@ -158,6 +196,7 @@ function createWindow() {
       nodeIntegration: false,
       sandbox: true,
       spellcheck: false,
+      additionalArguments: [`--sshdeck-platform=${UI_PLATFORM}`],
     },
   });
   setupSerial(win.webContents.session);
@@ -191,8 +230,11 @@ function createWindow() {
 
 function buildMenu() {
   const m = (action) => () => send('menu', action);
+  // Mac memakai ⌘ (tidak bentrok dengan terminal). Windows/Linux memakai Ctrl+Shift ala Windows Terminal,
+  // karena Ctrl+W/R/D/K/B/N dipakai shell (hapus kata, cari history, EOF, tmux, …).
+  const K = (mac, other) => (uiMac ? mac : other) || undefined;
   const template = [
-    ...(isMac ? [{
+    ...(uiMac ? [{
       label: app.name,
       submenu: [
         { role: 'about', label: 'Tentang SSH Deck' },
@@ -207,24 +249,29 @@ function buildMenu() {
     {
       label: 'Session',
       submenu: [
-        { label: 'Session Baru…', accelerator: 'CmdOrCtrl+N', click: m('newSession') },
-        { label: 'Group Baru…', accelerator: 'CmdOrCtrl+Shift+N', click: m('newGroup') },
-        { label: 'Quick Connect', accelerator: 'CmdOrCtrl+K', click: m('quickConnect') },
-        { label: 'Serial Console Baru…', accelerator: 'CmdOrCtrl+Shift+S', click: m('newConsole') },
+        { label: 'Session Baru…', accelerator: K('Cmd+N', 'Ctrl+Shift+N'), click: m('newSession') },
+        { label: 'Group Baru…', accelerator: K('Cmd+Shift+N', null), click: m('newGroup') },
+        { label: 'Quick Connect', accelerator: K('Cmd+K', 'Ctrl+Shift+K'), click: m('quickConnect') },
+        { label: 'Serial Console Baru…', accelerator: K('Cmd+Shift+S', 'Ctrl+Shift+S'), click: m('newConsole') },
         { label: 'Remote Desktop (RDP) Baru…', click: m('newRdp') },
         { type: 'separator' },
-        { label: 'Duplikat Tab', accelerator: 'CmdOrCtrl+D', click: m('duplicateTab') },
-        { label: 'Reconnect', accelerator: 'CmdOrCtrl+R', click: m('reconnect') },
-        { label: 'Toggle Panel SFTP', accelerator: 'CmdOrCtrl+B', click: m('toggleSftp') },
-        { label: 'Mulai / Stop Rekam Console', accelerator: 'CmdOrCtrl+Shift+R', click: m('toggleRecord') },
-        { label: 'Export Layar ke File…', accelerator: 'CmdOrCtrl+Shift+E', click: m('exportScreen') },
-        { label: 'Tutup Tab', accelerator: 'CmdOrCtrl+W', click: m('closeTab') },
+        { label: 'Duplikat Tab', accelerator: K('Cmd+D', 'Ctrl+Shift+D'), click: m('duplicateTab') },
+        { label: 'Reconnect', accelerator: K('Cmd+R', 'Ctrl+Shift+R'), click: m('reconnect') },
+        { label: 'Toggle Panel SFTP', accelerator: K('Cmd+B', 'Ctrl+Shift+B'), click: m('toggleSftp') },
+        { label: 'Mulai / Stop Rekam Console', accelerator: K('Cmd+Shift+R', 'Ctrl+Shift+M'), click: m('toggleRecord') },
+        { label: 'Export Layar ke File…', accelerator: K('Cmd+Shift+E', 'Ctrl+Shift+E'), click: m('exportScreen') },
+        { label: 'Tutup Tab', accelerator: K('Cmd+W', 'Ctrl+Shift+W'), click: m('closeTab') },
         { type: 'separator' },
         { label: 'Import Sessions…', click: m('import') },
         { label: 'Export Sessions…', click: m('export') },
         { type: 'separator' },
         { label: 'Buka Folder Log', click: () => { fs.mkdirSync(logDir(), { recursive: true }); shell.openPath(logDir()); } },
-        ...(isMac ? [] : [{ type: 'separator' }, { label: 'Settings…', accelerator: 'Ctrl+,', click: m('settings') }, { role: 'quit' }]),
+        ...(uiMac ? [] : [
+          { type: 'separator' },
+          { label: 'Settings…', accelerator: 'Ctrl+,', click: m('settings') },
+          { label: 'Tentang SSH Deck', click: m('about') },
+          { label: 'Keluar', click: () => app.quit() },
+        ]),
       ],
     },
     {
@@ -233,13 +280,13 @@ function buildMenu() {
         { role: 'undo' }, { role: 'redo' }, { type: 'separator' },
         { role: 'cut' }, { role: 'copy' }, { role: 'paste' }, { role: 'selectAll' },
         { type: 'separator' },
-        { label: 'Clear Terminal', accelerator: 'CmdOrCtrl+Shift+K', click: m('clearTerm') },
+        { label: 'Clear Terminal', accelerator: K('Cmd+Shift+K', 'Ctrl+Shift+L'), click: m('clearTerm') },
       ],
     },
     {
       label: 'View',
       submenu: [
-        { label: 'Toggle Dark / Light', accelerator: 'CmdOrCtrl+Shift+L', click: m('toggleTheme') },
+        { label: 'Toggle Dark / Light', accelerator: K('Cmd+Shift+L', null), click: m('toggleTheme') },
         { label: 'Perbesar Font', accelerator: 'CmdOrCtrl+=', click: m('fontUp') },
         { label: 'Perkecil Font', accelerator: 'CmdOrCtrl+-', click: m('fontDown') },
         { label: 'Reset Font', accelerator: 'CmdOrCtrl+0', click: m('fontReset') },
@@ -251,7 +298,14 @@ function buildMenu() {
         { role: 'toggleDevTools' },
       ],
     },
-    { role: 'windowMenu' },
+    // Windows: tanpa role bawaan (Close = Ctrl+W & Minimize = Ctrl+M bentrok dengan shell)
+    uiMac ? { role: 'windowMenu' } : {
+      label: 'Window',
+      submenu: [
+        { label: 'Minimize', click: () => win && win.minimize() },
+        { label: 'Maximize / Restore', click: () => { if (win) { if (win.isMaximized()) win.unmaximize(); else win.maximize(); } } },
+      ],
+    },
   ];
   Menu.setApplicationMenu(Menu.buildFromTemplate(template));
 }
@@ -261,7 +315,7 @@ function registerIpc() {
 
   // --- state & data
   h('state:get', () => ({
-    ...store.publicState(), logDir: logDir(), homeDir: os.homedir(), downloadsDir: app.getPath('downloads'), platform: process.platform,
+    ...store.publicState(), logDir: logDir(), homeDir: os.homedir(), downloadsDir: app.getPath('downloads'), platform: UI_PLATFORM, appVersion: app.getVersion(),
   }));
   h('session:save', (s, secrets) => store.upsertSession(s, secrets));
   h('session:delete', (id) => store.deleteSession(id));
@@ -367,7 +421,22 @@ function registerIpc() {
   });
 
   // --- RDP
-  h('rdp:appStatus', () => ({ app: findRdpApp(), platform: process.platform }));
+  h('rdp:appStatus', () => ({ app: findRdpApp(), platform: UI_PLATFORM }));
+
+  // Windows: menu bar tersembunyi (title bar sendiri), jadi menu dibuka dari tombol ≡ di title bar.
+  h('menu:popup', (x, y) => {
+    const menu = Menu.getApplicationMenu();
+    if (!menu || !win) return;
+    menu.popup({ window: win, x: Math.max(0, Math.round(Number(x) || 0)), y: Math.max(0, Math.round(Number(y) || 0)) });
+  });
+  // Warna tombol jendela Windows mengikuti tema app.
+  h('win:titlebar', (colors) => {
+    if (!win || !uiWin || typeof win.setTitleBarOverlay !== 'function') return;
+    const hex = (v) => (typeof v === 'string' && /^#[0-9a-f]{6}$/i.test(v) ? v : null);
+    const color = hex(colors && colors.color);
+    const symbolColor = hex(colors && colors.symbolColor);
+    if (color && symbolColor) win.setTitleBarOverlay({ color, symbolColor, height: 46 });
+  });
   h('rdp:launch', async (target, oncePassword) => {
     let spec;
     let secrets = { password: '' };
@@ -393,7 +462,8 @@ function registerIpc() {
     const tmpDir = path.join(app.getPath('temp'), 'ssh-deck-rdp');
     fs.mkdirSync(tmpDir, { recursive: true, mode: 0o700 });
     const file = path.join(tmpDir, `${String(spec.name || spec.host).replace(/[^\w.@-]+/g, '_').slice(0, 60)}.rdp`);
-    fs.writeFileSync(file, rdpFileContent(spec), { mode: 0o600 });
+    // mstsc membaca UTF-16 LE (format aslinya) supaya username/domain non-ASCII tidak rusak
+    fs.writeFileSync(file, isWin ? Buffer.from(`\ufeff${rdpFileContent(spec)}`, 'utf16le') : rdpFileContent(spec), { mode: 0o600 });
     setTimeout(() => fs.unlink(file, () => {}), 120000);
 
     const pw = oncePassword || secrets.password;
@@ -408,15 +478,22 @@ function registerIpc() {
       store.updateHistory(hist.id, { status: 'launched', connectedAt: Date.now() });
       return { ok: true, app: path.basename(appPath, '.app'), copied: !!pw };
     }
-    if (process.platform === 'win32') execFile('mstsc', [file]);
-    else await shell.openPath(file);
+    if (isWin) {
+      // Remote Desktop Connection bawaan Windows (path absolut, bukan lewat PATH)
+      if (!fs.existsSync(MSTSC())) {
+        store.updateHistory(hist.id, { status: 'failed', end: Date.now(), error: 'mstsc.exe tidak ditemukan' });
+        return { ok: false, error: 'Remote Desktop Connection (mstsc.exe) tidak ditemukan di Windows ini' };
+      }
+      execFile(MSTSC(), [file], { windowsHide: false }, () => {});
+    } else await shell.openPath(file);
     if (pw) copySecretTemporarily(pw);
     store.updateHistory(hist.id, { status: 'launched', connectedAt: Date.now() });
-    return { ok: true, app: process.platform === 'win32' ? 'Remote Desktop Connection' : 'RDP client', copied: !!pw };
+    return { ok: true, app: isWin ? 'Remote Desktop Connection' : 'RDP client', copied: !!pw };
   });
 
-  // --- RDP di dalam app (Guacamole)
+  // --- RDP di dalam app (Guacamole). Windows memakai mstsc bawaan, jadi jalur ini dimatikan di sana.
   h('guac:open', async (connId, target, opts) => {
+    if (uiWin) return { ok: false, error: 'RDP dalam tab tidak tersedia di Windows' };
     try { return await guac.open(connId, target, opts || {}); } catch (e) { return { ok: false, error: e.message }; }
   });
   ipcMain.on('guac:send', (_e, connId, data) => guac.send(connId, data));
@@ -426,6 +503,7 @@ function registerIpc() {
   h('guacd:info', () => ({ command: dockerCommand(store.data.settings.guacdPort), docker: !!findDocker() }));
   let starting = null;
   h('guacd:start', () => {
+    if (uiWin) return { ok: false, error: 'guacd tidak dipakai di Windows' };
     if (starting) return starting;
     const g = guac.guacdAddr();
     if (!['127.0.0.1', 'localhost', '::1'].includes(g.host)) {
@@ -456,7 +534,7 @@ function registerIpc() {
   h('file:saveText', async (defaultName, content) => {
     const r = await dialog.showSaveDialog(win, {
       title: 'Simpan rekaman console',
-      defaultPath: path.join(app.getPath('documents'), defaultName || 'console.txt'),
+      defaultPath: path.join(app.getPath('documents'), localName(path.basename(String(defaultName || ''))) || 'console.txt'),
       filters: [{ name: 'Teks', extensions: ['txt', 'log'] }, { name: 'Semua file', extensions: ['*'] }],
     });
     if (r.canceled || !r.filePath) return null;
@@ -472,6 +550,7 @@ function registerIpc() {
 }
 
 app.setName('SSH Deck');
+if (isWin) app.setAppUserModelId('local.sshdeck.app');
 
 app.whenReady().then(async () => {
   let encOk = false;
@@ -503,9 +582,102 @@ app.whenReady().then(async () => {
   registerIpc();
   buildMenu();
   createWindow();
+  if (SMOKE) runSmokeTest();
 
   app.on('activate', () => { if (BrowserWindow.getAllWindows().length === 0) createWindow(); });
 });
+
+// ---- smoke test: dipakai CI untuk menguji app hasil build di macOS & Windows sungguhan
+function runSmokeTest() {
+  const errors = [];
+  const out = { platform: OS, uiPlatform: UI_PLATFORM, version: app.getVersion(), arch: process.arch };
+  const finish = (ok, extra = {}) => {
+    Object.assign(out, extra, { ok, consoleErrors: errors });
+    const json = JSON.stringify(out, null, 2);
+    if (process.env.SSHDECK_SMOKE_OUT) { try { fs.writeFileSync(process.env.SSHDECK_SMOKE_OUT, json); } catch { /* ignore */ } }
+    process.stdout.write(`${json}\n`);
+    try { fs.rmSync(app.getPath('userData'), { recursive: true, force: true }); } catch { /* ignore */ }
+    app.exit(ok ? 0 : 1);
+  };
+  const killer = setTimeout(() => finish(false, { error: 'timeout' }), 60000);
+  win.webContents.on('console-message', (e, level, message) => {
+    const lv = typeof level === 'number' ? level : e.level;
+    if (lv === 3 || lv === 'error') errors.push(String(message ?? e.message));
+  });
+  win.webContents.once('did-finish-load', async () => {
+    try {
+      let ready = false;
+      for (let i = 0; i < 50 && !ready; i++) {
+        ready = await win.webContents.executeJavaScript('window.__sshdeckReady === true');
+        if (!ready) await new Promise((r) => setTimeout(r, 200));
+      }
+      const ui = await win.webContents.executeJavaScript(`({
+        titlebar: !!document.querySelector('.titlebar'),
+        platformClass: document.getElementById('app').className,
+        xterm: typeof Terminal === 'function',
+        guacamole: typeof Guacamole === 'object' && typeof Guacamole.Client === 'function',
+        sessionsTree: !!document.getElementById('sessionTree'),
+      })`);
+      // Enkripsi password sungguhan (Keychain / DPAPI): simpan → baca harus sama
+      const enc = store.cipher.available();
+      let encRoundtrip = false;
+      if (enc) encRoundtrip = (await store.cipher.decrypt(await store.cipher.encrypt('uji-✓'))) === 'uji-✓';
+      const winInfo = isWin ? { mstsc: fs.existsSync(MSTSC()), comPorts: await listWindowsComPorts() } : {};
+      const sshCheck = await smokeSsh();
+      clearTimeout(killer);
+      const ok = ready && ui.titlebar && ui.xterm && ui.guacamole && errors.length === 0 && sshCheck === 'ok'
+        && (!enc || encRoundtrip) && (!isWin || (enc && winInfo.mstsc));
+      finish(ok, { ready, ui, encryption: enc, encRoundtrip, ...winInfo, ssh: sshCheck });
+    } catch (e) {
+      clearTimeout(killer);
+      finish(false, { error: String(e && e.stack || e) });
+    }
+  });
+}
+
+// Uji SSH end-to-end tanpa jaringan: server ssh2 lokal (127.0.0.1, port acak) ↔ client ssh2 di app hasil build.
+// Memastikan modul kripto (kex, cipher, host key ed25519) dan exec channel jalan di macOS/Windows sungguhan.
+function smokeSsh() {
+  return new Promise((resolve) => {
+    const { Server, Client, utils } = require('ssh2');
+    const hostKey = utils.generateKeyPairSync('ed25519').private;
+    let finished = false;
+    const server = new Server({ hostKeys: [hostKey] }, (conn) => {
+      conn.on('authentication', (ctx) => (ctx.method === 'password' && ctx.username === 'smoke' && ctx.password === 'smoke-test' ? ctx.accept() : ctx.reject(['password'])));
+      conn.on('ready', () => conn.on('session', (accept) => {
+        const session = accept();
+        session.on('exec', (acc, _rej, info) => {
+          const ch = acc();
+          ch.write(`echo:${info.command}`);
+          ch.exit(0);
+          ch.end();
+        });
+      }));
+      conn.on('error', () => {});
+    });
+    const done = (r) => {
+      if (finished) return;
+      finished = true;
+      try { server.close(); } catch { /* ignore */ }
+      resolve(r);
+    };
+    const t = setTimeout(() => done('failed'), 20000);
+    server.listen(0, '127.0.0.1', () => {
+      const c = new Client();
+      c.on('ready', () => c.exec('ping', (err, stream) => {
+        if (err) { clearTimeout(t); c.end(); done('failed'); return; }
+        let out = '';
+        stream.on('data', (d) => { out += d; });
+        stream.on('close', () => { clearTimeout(t); c.end(); done(out === 'echo:ping' ? 'ok' : 'failed'); });
+      }));
+      c.on('error', () => { clearTimeout(t); done('failed'); });
+      c.connect({
+        host: '127.0.0.1', port: server.address().port, username: 'smoke', password: 'smoke-test',
+        hostVerifier: () => true, readyTimeout: 15000,
+      });
+    });
+  });
+}
 
 app.on('window-all-closed', () => {
   if (ssh) ssh.disconnectAll();

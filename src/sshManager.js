@@ -14,8 +14,19 @@ const ANSI_RE = /\x1b\[[0-9;?]*[ -/]*[@-~]|\x1b\][^\x07\x1b]*(?:\x07|\x1b\\)|\x1
 function expandHome(p) {
   if (!p) return p;
   if (p === '~') return os.homedir();
-  if (p.startsWith('~/')) return path.join(os.homedir(), p.slice(2));
+  if (p.startsWith('~/') || (process.platform === 'win32' && p.startsWith('~\\'))) return path.join(os.homedir(), p.slice(2));
   return p;
+}
+
+// ssh-agent: SSH_AUTH_SOCK bila diset (Mac/Linux, atau Pageant/1Password di Windows).
+// Windows tanpa SSH_AUTH_SOCK: service "OpenSSH Authentication Agent" bawaan Windows (named pipe).
+const WIN_OPENSSH_AGENT = '\\\\.\\pipe\\openssh-ssh-agent';
+function agentPath(env = process.env, platform = process.platform, exists = fs.existsSync) {
+  if (env.SSH_AUTH_SOCK) return env.SSH_AUTH_SOCK;
+  if (platform === 'win32') {
+    try { if (exists(WIN_OPENSSH_AGENT)) return WIN_OPENSSH_AGENT; } catch { /* service mati */ }
+  }
+  return null;
 }
 
 function fingerprint(keyBuf) {
@@ -50,6 +61,17 @@ function safeRemoteName(name) {
   const n = String(name || '');
   if (!n || n === '.' || n === '..' || /[\/\\\0]/.test(n) || /[\x00-\x1f]/.test(n)) return null;
   return n;
+}
+
+// Nama file remote → nama file lokal yang valid. Di Windows karakter <>:"|?* tidak boleh dipakai
+// (":" bahkan membuat alternate data stream), begitu juga nama device (CON, NUL, COM1 …) dan titik/spasi di akhir.
+const WIN_RESERVED = /^(con|prn|aux|nul|com[0-9¹²³]|lpt[0-9¹²³])(\..*)?$/i;
+function localName(name, platform = process.platform) {
+  let n = String(name || '');
+  if (platform !== 'win32') return n;
+  n = n.replace(/[<>:"|?*\x00-\x1f]/g, '_').replace(/[. ]+$/, (m) => '_'.repeat(m.length));
+  if (WIN_RESERVED.test(n)) n = `_${n}`;
+  return n || '_';
 }
 
 function insideDir(dir, child) {
@@ -162,7 +184,8 @@ class SshManager {
       } else if (auth === 'auto') {
         this._applyDefaultKey(cfg);
       }
-      if ((auth === 'agent' || auth === 'auto') && process.env.SSH_AUTH_SOCK) cfg.agent = process.env.SSH_AUTH_SOCK;
+      const agent = (auth === 'agent' || auth === 'auto') ? agentPath() : null;
+      if (agent) cfg.agent = agent;
     } catch (e) {
       this._fail(conn, e.message);
       throw e;
@@ -634,7 +657,18 @@ class SshManager {
       const t = this._transfer(tabId, 'down', base);
       try {
         const files = [];
-        const target = uniqueLocalPath(path.join(localDir, base));
+        const target = uniqueLocalPath(path.join(localDir, localName(base)));
+        // Windows & macOS: nama file tidak case-sensitive dan nama bisa sama setelah disanitasi → beri akhiran (1), (2) …
+        const used = new Set([target.toLowerCase()]);
+        const claim = (lp) => {
+          let p = lp;
+          for (let i = 1; used.has(p.toLowerCase()) && i < 10000; i++) {
+            const { dir, name, ext } = path.parse(lp);
+            p = path.join(dir, `${name} (${i})${ext}`);
+          }
+          used.add(p.toLowerCase());
+          return p;
+        };
         let skipped = 0;
         // Item yang dipilih user boleh berupa symlink (diikuti sekali); isi folder tidak mengikuti symlink.
         const walk = async (rp, lp, kind, depth) => {
@@ -661,7 +695,7 @@ class SshManager {
             const ty = (it.attrs.mode || 0) & 0o170000;
             if (ty === 0o120000) { skipped++; continue; } // symlink di dalam folder: dilewati
             if (ty !== 0o040000 && ty !== 0o100000) { skipped++; continue; } // device, socket, dll.
-            await walk(rjoin(rp, name), path.join(lp, name), ty === 0o040000 ? 'dir' : 'file', depth + 1);
+            await walk(rjoin(rp, name), claim(path.join(lp, localName(name))), ty === 0o040000 ? 'dir' : 'file', depth + 1);
           }
           return undefined;
         };
@@ -695,4 +729,4 @@ class SshManager {
   }
 }
 
-module.exports = { SshManager, fingerprint, permString, expandHome, stamp, ANSI_RE, safeRemoteName, insideDir };
+module.exports = { SshManager, fingerprint, permString, expandHome, agentPath, localName, WIN_OPENSSH_AGENT, stamp, ANSI_RE, safeRemoteName, insideDir };
