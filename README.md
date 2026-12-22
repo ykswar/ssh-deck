@@ -1,6 +1,6 @@
 # SSH Deck
 
-SSH client + SFTP file browser + serial console + Remote Desktop + session manager untuk **macOS** (gaya MobaXterm). Gratis dan open source (MIT). Dibuat dengan Electron, xterm.js, ssh2 dan Apache Guacamole.
+SSH client + SFTP file browser + serial console + Remote Desktop + session manager untuk **macOS dan Windows** (gaya MobaXterm). Gratis dan open source (MIT). Dibuat dengan Electron, xterm.js, ssh2 dan Apache Guacamole.
 
 🌐 **Website & demo di browser:** https://ssh-deck.vercel.app
 
@@ -8,7 +8,11 @@ SSH client + SFTP file browser + serial console + Remote Desktop + session manag
 
 ## Download
 
-**[⬇ Download versi terbaru](https://github.com/ykswar/ssh-deck/releases/latest)** — pilih `SSH-Deck-mac-arm64.dmg` (Apple Silicon M1–M4) atau `SSH-Deck-mac-x64.dmg` (Mac Intel). Butuh macOS 13 Ventura atau lebih baru.
+**[⬇ Download versi terbaru](https://github.com/ykswar/ssh-deck/releases/latest)**
+
+### Mac
+
+Pilih `SSH-Deck-mac-arm64.dmg` (Apple Silicon M1–M4) atau `SSH-Deck-mac-x64.dmg` (Mac Intel). Butuh macOS 13 Ventura atau lebih baru.
 
 1. Buka DMG, seret **SSH Deck** ke **Applications**.
 2. App belum dinotarisasi Apple (proyek gratis tanpa Apple Developer ID), jadi jalankan sekali di Terminal:
@@ -17,6 +21,12 @@ SSH client + SFTP file browser + serial console + Remote Desktop + session manag
    ```
    Atau buka app sekali, lalu **System Settings → Privacy & Security → Open Anyway**.
 
+### Windows
+
+Pilih `SSH-Deck-win-x64-setup.exe` (Intel/AMD) atau `SSH-Deck-win-arm64-setup.exe` (Snapdragon). Versi portable ada di file `.zip`. Butuh Windows 10 atau 11.
+
+Installer belum punya sertifikat code signing. Bila SmartScreen muncul, klik **More info → Run anyway**. Tidak perlu hak administrator, dan tidak perlu Docker.
+
 Kode sumber yang dibuild ada di repo ini; build rilis dibuat otomatis oleh GitHub Actions dari tag (`.github/workflows/release.yml`), lengkap dengan `SHA256SUMS.txt`.
 
 ## Fitur
@@ -24,20 +34,20 @@ Kode sumber yang dibuild ada di repo ini; build rilis dibuat otomatis oleh GitHu
 | Fitur | Keterangan |
 |---|---|
 | Terminal SSH ber-tab | xterm-256color, warna, resize otomatis, link bisa diklik, copy saat seleksi, klik kanan = paste |
-| Panel SFTP di samping terminal | Browse, upload/download file **dan folder** (rekursif), drag & drop dari Finder, rename, hapus, chmod, folder baru, "cd terminal ke folder ini" |
+| Panel SFTP di samping terminal | Browse, upload/download file **dan folder** (rekursif), drag & drop dari Finder/Explorer, rename, hapus, chmod, folder baru, "cd terminal ke folder ini" |
 | Tab SFTP saja | Buka session hanya sebagai file browser |
 | Session manager | Simpan session, **group** (drag & drop session antar group), cari, warna label, catatan, duplikat |
 | Autentikasi | Password, private key (+ passphrase), ssh-agent, keyboard-interactive / 2FA |
-| Password aman | Dienkripsi dengan Keychain macOS (Electron safeStorage), tidak pernah disimpan plaintext |
+| Password aman | Dienkripsi dengan Keychain (Mac) atau DPAPI (Windows) (Electron safeStorage), tidak pernah disimpan plaintext |
 | Host key | Verifikasi fingerprint SHA256 saat pertama connect, peringatan keras bila host key berubah |
 | History | Riwayat koneksi (waktu, durasi, gagal/berhasil + error), dobel-klik untuk buka lagi |
 | Log sesi | Output terminal bisa dicatat ke file (per session atau semua) |
 | Quick connect | `user@host:port`, `ssh user@host -p 2222`, `-i ~/.ssh/key`, `rdp://host` |
 | Serial console | Kabel USB-console ke Palo Alto/Cisco/dll: pilih port, baud rate, data/parity/stop bits, flow control, Kirim Break, opsi Backspace ^H, paste panjang dikirim pelan-pelan supaya tidak hilang karakter, bisa disimpan sebagai session |
 | Rekam console | Tombol rekam di tab SSH/serial: teks output (tanpa kode warna) direkam, lalu di-export ke .txt/.log atau di-copy, opsional timestamp per baris. Ada juga Export layar (seluruh scrollback) |
-| Remote Desktop (RDP) | Desktop Windows tampil **di dalam tab** SSH Deck lewat guacd (Apache Guacamole). Resolusi ikut ukuran tab (tajam di Retina), ⌘C/⌘V → Ctrl+C/Ctrl+V, clipboard teks tersinkron dua arah, Ctrl+Alt+Del, fullscreen, audio, admin session, RD Gateway, NLA/TLS. Sertifikat server diverifikasi gaya SSH (dipercaya saat pertama connect). Per session bisa dipilih buka di Microsoft Windows App sebagai gantinya |
+| Remote Desktop (RDP) | **Windows:** dibuka di Remote Desktop Connection (mstsc) bawaan, tanpa Docker. **Mac:** desktop Windows tampil **di dalam tab** SSH Deck lewat guacd (Apache Guacamole). Resolusi ikut ukuran tab (tajam di Retina), ⌘C/⌘V → Ctrl+C/Ctrl+V, clipboard teks tersinkron dua arah, Ctrl+Alt+Del, fullscreen, audio, admin session, RD Gateway, NLA/TLS. Sertifikat server diverifikasi gaya SSH (dipercaya saat pertama connect). Per session bisa dipilih buka di Microsoft Windows App sebagai gantinya |
 | Import / Export | Session & group ke JSON (tanpa password) |
-| Tema | Dark, Light, atau ikut macOS |
+| Tema | Dark, Light, atau ikut sistem |
 
 > Catatan transfer: upload/download memakai protokol **SFTP**. `scp` modern (OpenSSH 9+) juga memakai SFTP di belakangnya, jadi server yang bisa di-scp hampir pasti bisa dipakai di sini.
 
@@ -51,17 +61,19 @@ npm install
 npm start
 ```
 
-## Build jadi aplikasi (.app / .dmg)
+## Build jadi aplikasi
 
 ```bash
 npm run dist          # Apple Silicon (M1/M2/M3/M4)
 npm run dist:intel    # Mac Intel
 npm run dist:all      # keduanya
+npm run dist:win      # Windows x64 (jalankan di Windows)
+npm run dist:win:all  # Windows x64 + ARM64
 ```
 
-Hasilnya `dist/SSH-Deck-mac-<arch>.dmg` dan `.zip`. App ditandatangani ad-hoc (`codesign --sign -`) setelah Electron fuses dipasang, jadi tetap perlu langkah `xattr -cr` di atas.
+Hasil Mac: `dist/SSH-Deck-mac-<arch>.dmg` dan `.zip`. App ditandatangani ad-hoc (`codesign --sign -`) setelah Electron fuses dipasang, jadi tetap perlu langkah `xattr -cr` di atas.
 
-## Remote Desktop di dalam tab (sekali setup)
+## Remote Desktop di dalam tab — khusus Mac (sekali setup)
 
 RDP di dalam tab butuh **guacd** (Apache Guacamole) yang jalan di Mac lewat Docker Desktop atau OrbStack. Paling gampang: buka session RDP, lalu klik **Jalankan guacd otomatis** di panel yang muncul. Atau jalankan sendiri di Terminal:
 
@@ -78,26 +90,29 @@ Port hanya dibuka di `127.0.0.1` (tidak bisa diakses dari jaringan), dan contain
 
 ## Shortcut
 
-| Shortcut | Aksi |
-|---|---|
-| ⌘N / ⌘⇧N | Session baru / Group baru |
-| ⌘K | Quick connect |
-| ⌘⇧S | Serial console baru |
-| ⌘⇧R | Mulai / stop rekam console |
-| ⌘⇧E | Export layar ke file |
-| ⌘W | Tutup tab |
-| ⌘D | Duplikat tab |
-| ⌘R | Reconnect (atau tekan Enter di terminal yang terputus) |
-| ⌘B | Tampilkan/sembunyikan panel SFTP |
-| ⌘1–9, Ctrl+Tab | Pindah tab |
-| ⌘⇧L | Ganti Dark / Light |
-| ⌘+ / ⌘− / ⌘0 | Ukuran font |
-| ⌘⇧K | Clear terminal |
-| ⌘, | Settings |
+| Mac | Windows | Aksi |
+|---|---|---|
+| ⌘N / ⌘⇧N | Ctrl+Shift+N / – | Session baru / Group baru |
+| ⌘K | Ctrl+Shift+K | Quick connect |
+| ⌘⇧S | Ctrl+Shift+S | Serial console baru |
+| ⌘⇧R | Ctrl+Shift+M | Mulai / stop rekam console |
+| ⌘⇧E | Ctrl+Shift+E | Export layar ke file |
+| ⌘W | Ctrl+Shift+W | Tutup tab |
+| ⌘D | Ctrl+Shift+D | Duplikat tab |
+| ⌘R | Ctrl+Shift+R | Reconnect (atau tekan Enter di terminal yang terputus) |
+| ⌘B | Ctrl+Shift+B | Tampilkan/sembunyikan panel SFTP |
+| ⌘1–9, Ctrl+Tab | Ctrl+1–9, Ctrl+Tab | Pindah tab |
+| ⌘⇧L | – | Ganti Dark / Light |
+| ⌘+ / ⌘− / ⌘0 | Ctrl+= / Ctrl+− / Ctrl+0 | Ukuran font |
+| ⌘⇧K | Ctrl+Shift+L | Clear terminal |
+| ⌘, | Ctrl+, | Settings |
+| ⌘C / ⌘V | Ctrl+C (bila ada seleksi) / Ctrl+V | Copy / paste di terminal |
 
 Di panel SFTP: dobel-klik folder untuk masuk, dobel-klik file untuk download ke `~/Downloads`, ⌘-klik / Shift-klik untuk pilih banyak, ⌘⌫ untuk hapus, ⌫ untuk naik folder.
 
 ## Lokasi data
+
+Di Windows, folder datanya `%APPDATA%\SSH Deck` dan kunci enkripsinya dilindungi DPAPI. Lokasi di Mac:
 
 | Data | Lokasi |
 |---|---|
@@ -121,7 +136,7 @@ renderer/vendor/    guacamole-common-js 1.6.0 (Apache-2.0), dibuat ulang dengan 
 test/               tes integrasi SSH/SFTP/RDP
 preview/sim-api.js  API simulasi (data fiktif) untuk demo di browser — `npm run preview`
 website/            landing page (Vercel), termasuk demo interaktif di website/demo/
-tools/              build mac, vendor guacamole, build preview
+tools/              build mac & Windows, vendor guacamole, build preview
 ```
 
 Tes backend: `node test/sshManager.test.js` (butuh sshd di `127.0.0.1:2222` dengan user `tester`) dan `node test/guac.test.js` (butuh guacd di `127.0.0.1:4822` dan server RDP di `127.0.0.1:3389`, lihat isi file).

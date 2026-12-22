@@ -8,7 +8,11 @@ const on = (ch, fn) => {
   return () => ipcRenderer.removeListener(ch, h);
 };
 
+const platArg = process.argv.find((a) => a.startsWith('--sshdeck-platform='));
+const platform = platArg ? platArg.split('=')[1] : process.platform;
+
 contextBridge.exposeInMainWorld('api', {
+  platform,
   // data
   getState: () => inv('state:get'),
   saveSession: (s, secrets) => inv('session:save', s, secrets),
@@ -55,6 +59,10 @@ contextBridge.exposeInMainWorld('api', {
     upload: (t, paths, dir) => inv('sftp:upload', t, paths, dir),
     download: (t, entries, dir) => inv('sftp:download', t, entries, dir),
   },
+
+  // jendela (Windows: menu dari tombol ≡, warna tombol jendela ikut tema)
+  menuPopup: (x, y) => inv('menu:popup', x, y),
+  setTitlebarColors: (c) => inv('win:titlebar', c),
 
   // RDP & simpan teks
   rdpLaunch: (target, oncePassword) => inv('rdp:launch', target, oncePassword),

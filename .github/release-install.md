@@ -1,10 +1,18 @@
 
 ## Cara install
 
-| Mac kamu | File |
+| Komputer kamu | File |
 |---|---|
-| Apple Silicon (M1/M2/M3/M4) | `SSH-Deck-mac-arm64.dmg` |
-| Intel | `SSH-Deck-mac-x64.dmg` |
+| Mac Apple Silicon (M1/M2/M3/M4) | `SSH-Deck-mac-arm64.dmg` |
+| Mac Intel | `SSH-Deck-mac-x64.dmg` |
+| Windows 10/11 (Intel/AMD) | `SSH-Deck-win-x64-setup.exe` |
+| Windows ARM64 (Snapdragon) | `SSH-Deck-win-arm64-setup.exe` |
+
+### Windows
+
+Jalankan installer. App belum punya sertifikat code signing, jadi bila SmartScreen muncul klik **More info → Run anyway**. Tidak perlu hak administrator atau Docker. Versi portable: file `.zip`.
+
+### Mac
 
 1. Buka DMG, seret **SSH Deck** ke folder **Applications**.
 2. App ini belum dinotarisasi Apple (tanpa Apple Developer ID), jadi buka Terminal dan jalankan sekali:

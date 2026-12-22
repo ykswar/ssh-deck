@@ -1,5 +1,15 @@
 # Changelog
 
+## v1.3.0
+
+**SSH Deck sekarang tersedia untuk Windows 10/11** (x64 dan ARM64), dengan fitur dan tampilan yang sama seperti versi Mac.
+
+- Remote Desktop di Windows memakai Remote Desktop Connection (mstsc) bawaan. Tidak perlu Docker atau Guacamole.
+- Shortcut Windows memakai Ctrl+Shift supaya tidak bentrok dengan shell. Di terminal, Ctrl+C menyalin bila ada seleksi (selain itu tetap mengirim ^C) dan Ctrl+V menempel.
+- Serial console mendeteksi port COM, dan ssh-agent memakai OpenSSH Authentication Agent bawaan Windows.
+- Password dienkripsi dengan Windows DPAPI.
+- Download SFTP: nama file yang tidak valid di Windows disesuaikan. Di Mac dan Windows, dua file yang namanya hanya beda huruf besar/kecil tidak lagi saling menimpa.
+
 ## v1.2.0
 
 Rilis open source pertama.

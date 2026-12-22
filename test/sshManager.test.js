@@ -252,6 +252,16 @@ const conn = (...a) => mgr.connect(...a).catch((e) => ({ ok: false, error: e.mes
   mgr.disconnect('tab10', true);
   step('injeksi CR/LF ditolak + startup command import wajib konfirmasi');
 
+  // 17. helper Windows: nama file lokal aman & pemilihan ssh-agent
+  const { localName, agentPath, WIN_OPENSSH_AGENT } = require('../src/sshManager');
+  for (const [i, o] of [['a:b.txt', 'a_b.txt'], ['CON', '_CON'], ['nul.txt', '_nul.txt'], ['x. ', 'x__'], ['ok.log', 'ok.log'], ['a<b>|?*"', 'a_b_____']]) assert.strictEqual(localName(i, 'win32'), o);
+  assert.strictEqual(localName('a:b', 'darwin'), 'a:b');
+  assert.strictEqual(agentPath({}, 'win32', () => true), WIN_OPENSSH_AGENT);
+  assert.strictEqual(agentPath({}, 'win32', () => false), null);
+  assert.strictEqual(agentPath({ SSH_AUTH_SOCK: '/x' }, 'darwin'), '/x');
+  assert.strictEqual(agentPath({}, 'darwin', () => true), null);
+  step('Windows: nama file disanitasi, ssh-agent lewat named pipe');
+
   console.log('\nSEMUA TES LULUS');
   process.exit(0);
 })().catch((e) => { console.error('GAGAL:', e); console.error('prompts:', prompts.map((p) => p.kind)); process.exit(1); });

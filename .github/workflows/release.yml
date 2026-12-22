@@ -1,30 +1,30 @@
-name: Build & release macOS
+name: Build & release
 
 on:
   push:
     tags: ['v*']
+  pull_request:
+    paths-ignore: ['website/**', '**.md', 'vercel.json']
   workflow_dispatch:
     inputs:
       tag:
-        description: 'Tag rilis yang dibuat dari commit ini (mis. v1.2.0). Kosongkan untuk build saja.'
+        description: 'Tag rilis yang dibuat dari commit ini (mis. v1.3.0). Kosongkan untuk build saja.'
         required: false
         default: ''
 
 permissions:
-  contents: write
+  contents: read
+
+env:
+  CSC_IDENTITY_AUTO_DISCOVERY: 'false'
 
 jobs:
-  mac:
-    runs-on: macos-latest
-    timeout-minutes: 40
+  check:
+    runs-on: ubuntu-latest
+    outputs:
+      tag: ${{ steps.rel.outputs.tag }}
     steps:
       - uses: actions/checkout@v4
-
-      - uses: actions/setup-node@v4
-        with:
-          node-version: 22
-          cache: npm
-
       - name: Tentukan tag rilis
         id: rel
         env:
@@ -37,19 +37,23 @@ jobs:
             [[ "$TAG" == "$PKG" ]] || { echo "Tag $TAG tidak sama dengan versi package.json ($PKG)"; exit 1; }
           fi
           echo "tag=$TAG" >> "$GITHUB_OUTPUT"
-
-      - name: Install
-        run: npm ci
-
       - name: Syntax check
         run: for f in src/*.js renderer/app.js renderer/icons.js tools/*.js; do node --check "$f"; done
 
+  mac:
+    needs: check
+    runs-on: macos-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
       - name: Build (Apple Silicon + Intel), ad-hoc sign, DMG + zip
         run: bash tools/build-mac.sh arm64 x64
-        env:
-          CSC_IDENTITY_AUTO_DISCOVERY: 'false'
-
-      - name: Verify signatures & checksums
+      - name: Verify signatures
         run: |
           for app in "dist/mac-arm64/SSH Deck.app" "dist/mac/SSH Deck.app"; do
             codesign --verify --deep --strict --verbose=2 "$app"
@@ -57,29 +61,94 @@ jobs:
           done
           mkdir -p /tmp/zipcheck && unzip -q dist/SSH-Deck-mac-arm64.zip -d /tmp/zipcheck
           codesign --verify --deep --strict "/tmp/zipcheck/SSH Deck.app"
-          cd dist && shasum -a 256 SSH-Deck-mac-*.dmg SSH-Deck-mac-*.zip > SHA256SUMS.txt && cat SHA256SUMS.txt
-
-      - name: Upload build artifacts
-        uses: actions/upload-artifact@v4
+      - name: Smoke test app hasil build
+        run: '"dist/mac-arm64/SSH Deck.app/Contents/MacOS/SSH Deck" --smoke-test'
+      - uses: actions/upload-artifact@v4
         with:
           name: ssh-deck-mac
+          if-no-files-found: error
           path: |
             dist/SSH-Deck-mac-*.dmg
             dist/SSH-Deck-mac-*.zip
-            dist/SHA256SUMS.txt
 
+  windows:
+    needs: check
+    runs-on: windows-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: Build installer + zip (x64 + ARM64)
+        run: node tools/build-win.js x64 arm64
+      - name: Verify fuses
+        shell: bash
+        run: npx @electron/fuses read --app "dist/win-unpacked/SSH Deck.exe" | grep -E "RunAsNode is Disabled"
+      - name: Install, smoke test, screenshot, uninstall
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $dir = Join-Path $env:RUNNER_TEMP 'SSHDeck'
+          $p = Start-Process 'dist\SSH-Deck-win-x64-setup.exe' -ArgumentList '/S', "/D=$dir" -Wait -PassThru
+          if ($p.ExitCode -ne 0) { throw "installer exit $($p.ExitCode)" }
+          $exe = Join-Path $dir 'SSH Deck.exe'
+          if (-not (Test-Path $exe)) { throw "tidak terpasang: $exe" }
+          $env:SSHDECK_SMOKE_OUT = Join-Path $env:RUNNER_TEMP 'smoke.json'
+          $p = Start-Process $exe -ArgumentList '--smoke-test' -PassThru
+          if (-not $p.WaitForExit(90000)) { $p.Kill(); throw 'smoke test timeout' }
+          Get-Content $env:SSHDECK_SMOKE_OUT
+          if ($p.ExitCode -ne 0) { throw "smoke test exit $($p.ExitCode)" }
+          $p = Start-Process $exe -PassThru
+          Start-Sleep 10
+          if ($p.HasExited) { throw 'app tertutup sendiri' }
+          Add-Type -AssemblyName System.Windows.Forms, System.Drawing
+          $b = [System.Windows.Forms.Screen]::PrimaryScreen.Bounds
+          $bmp = New-Object System.Drawing.Bitmap $b.Width, $b.Height
+          [System.Drawing.Graphics]::FromImage($bmp).CopyFromScreen(0, 0, 0, 0, $bmp.Size)
+          $bmp.Save((Join-Path $env:RUNNER_TEMP 'windows.png'))
+          Get-Process 'SSH Deck' -ErrorAction SilentlyContinue | Stop-Process -Force
+          Start-Sleep 2
+          Start-Process (Join-Path $dir 'Uninstall SSH Deck.exe') -ArgumentList '/S' -Wait
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: windows-screenshot
+          path: ${{ runner.temp }}/windows.png
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ssh-deck-windows
+          if-no-files-found: error
+          path: |
+            dist/SSH-Deck-win-*-setup.exe
+            dist/SSH-Deck-win-*.zip
+
+  release:
+    needs: [check, mac, windows]
+    if: needs.check.outputs.tag != ''
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: ssh-deck-*
+          path: dist
+          merge-multiple: true
       - name: Publish GitHub Release
-        if: steps.rel.outputs.tag != ''
         env:
           GH_TOKEN: ${{ github.token }}
-          TAG: ${{ steps.rel.outputs.tag }}
+          TAG: ${{ needs.check.outputs.tag }}
         run: |
+          (cd dist && sha256sum SSH-Deck-* > SHA256SUMS.txt && cat SHA256SUMS.txt)
           VER="${TAG#v}"
           awk "/^## v${VER}\$/{f=1;next} /^## v/{f=0} f" CHANGELOG.md > notes.md
           cat .github/release-install.md >> notes.md
-          FILES=(dist/SSH-Deck-mac-*.dmg dist/SSH-Deck-mac-*.zip dist/SHA256SUMS.txt)
           if gh release view "$TAG" >/dev/null 2>&1; then
-            gh release upload "$TAG" "${FILES[@]}" --clobber
+            gh release upload "$TAG" dist/SSH-Deck-* dist/SHA256SUMS.txt --clobber
           else
-            gh release create "$TAG" "${FILES[@]}" --target "$GITHUB_SHA" --title "SSH Deck ${VER}" --notes-file notes.md
+            gh release create "$TAG" dist/SSH-Deck-* dist/SHA256SUMS.txt --target "$GITHUB_SHA" --title "SSH Deck ${VER}" --notes-file notes.md
           fi

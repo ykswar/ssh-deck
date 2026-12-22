@@ -17,6 +17,46 @@
     do { n /= 1024; i++; } while (n >= 1024 && i < u.length - 1);
     return `${n.toFixed(n < 10 ? 1 : 0)} ${u[i]}`;
   };
+  // ================================================================ platform
+  // Diisi dari main saat init. Mac: shortcut ⌘. Windows: Ctrl+Shift ala Windows Terminal (Ctrl biasa milik shell).
+  let PLAT = ['darwin', 'win32', 'linux'].includes(api.platform) ? api.platform : 'darwin';
+  { const appEl = document.getElementById('app'); if (appEl) appEl.className = `platform-${PLAT}`; } // sebelum render pertama
+  const MAC = () => PLAT === 'darwin';
+  const DEFAULT_MONO = () => (PLAT === 'win32' ? '"Cascadia Mono", Consolas, "Courier New", monospace' : 'Menlo, Monaco, "SF Mono", Consolas, monospace');
+  const WIN = () => PLAT === 'win32';
+  const SHORTCUTS = {
+    newSession: [['⌘', 'N'], ['Ctrl', 'Shift', 'N']],
+    newGroup: [['⌘', '⇧', 'N'], null],
+    quickConnect: [['⌘', 'K'], ['Ctrl', 'Shift', 'K']],
+    newConsole: [['⌘', '⇧', 'S'], ['Ctrl', 'Shift', 'S']],
+    duplicateTab: [['⌘', 'D'], ['Ctrl', 'Shift', 'D']],
+    reconnect: [['⌘', 'R'], ['Ctrl', 'Shift', 'R']],
+    toggleSftp: [['⌘', 'B'], ['Ctrl', 'Shift', 'B']],
+    toggleRecord: [['⌘', '⇧', 'R'], ['Ctrl', 'Shift', 'M']],
+    exportScreen: [['⌘', '⇧', 'E'], ['Ctrl', 'Shift', 'E']],
+    closeTab: [['⌘', 'W'], ['Ctrl', 'Shift', 'W']],
+    clearTerm: [['⌘', '⇧', 'K'], ['Ctrl', 'Shift', 'L']],
+    toggleTheme: [['⌘', '⇧', 'L'], null],
+    settings: [['⌘', ','], ['Ctrl', ',']],
+    font: [['⌘', '+ / −'], ['Ctrl', '+ / −']],
+    tabs: [['⌘', '1–9'], ['Ctrl', '1–9']],
+  };
+  const scKeys = (k) => (SHORTCUTS[k] || [null, null])[MAC() ? 0 : 1];
+  const scLabel = (k) => { const a = scKeys(k); return a ? a.join(MAC() ? '' : '+') : ''; };
+  const withKey = (label, k) => (scLabel(k) ? `${label} (${scLabel(k)})` : label);
+  const PASTE_KEY = () => (MAC() ? '⌘V' : 'Ctrl+V');
+  const ENC_AT = () => (MAC() ? 'di Keychain macOS' : WIN() ? 'dengan Windows DPAPI' : 'di keyring sistem');
+  const SAVE_SECRET = () => (MAC() ? 'Simpan di Keychain macOS' : `Simpan (terenkripsi ${ENC_AT()})`);
+  const RDP_APP = () => (MAC() ? 'Windows App' : 'Remote Desktop Connection');
+  // RDP di dalam tab (Guacamole + Docker) tidak dipakai di Windows: mstsc sudah ada di setiap Windows.
+  const EMBED_RDP = () => !WIN();
+  const THIS_PC = () => (MAC() ? 'Mac ini' : 'PC ini');
+  // Windows: tombol shortcut (Ctrl+Shift+huruf) → aksi menu. Ditangani di sini karena Ctrl+Shift+huruf
+  // juga dikirim xterm sebagai karakter kontrol; preventDefault mencegah akselerator menu ikut jalan.
+  const WIN_SHIFT_KEYS = {
+    KeyN: 'newSession', KeyK: 'quickConnect', KeyS: 'newConsole', KeyD: 'duplicateTab', KeyR: 'reconnect',
+    KeyB: 'toggleSftp', KeyM: 'toggleRecord', KeyE: 'exportScreen', KeyW: 'closeTab', KeyL: 'clearTerm',
+  };
   const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des'];
   const pad = (n) => String(n).padStart(2, '0');
   const fmtDate = (ms) => {
@@ -112,7 +152,12 @@
     document.documentElement.dataset.theme = t;
     for (const tab of S.tabs) if (tab.term) tab.term.options.theme = TERM_THEMES[t];
     const btn = $('#btnTheme');
-    if (btn) { btn.innerHTML = icon(t === 'dark' ? 'sun' : 'moon'); btn.title = t === 'dark' ? 'Ganti ke Light (⌘⇧L)' : 'Ganti ke Dark (⌘⇧L)'; }
+    if (btn) { btn.innerHTML = icon(t === 'dark' ? 'sun' : 'moon'); btn.title = withKey(t === 'dark' ? 'Ganti ke Light' : 'Ganti ke Dark', 'toggleTheme'); }
+    // Windows: warna tombol jendela (minimize/maximize/close) mengikuti tema
+    if (WIN() && api.setTitlebarColors) {
+      const cs = getComputedStyle(document.documentElement);
+      api.setTitlebarColors({ color: cs.getPropertyValue('--bg-2').trim(), symbolColor: cs.getPropertyValue('--text-2').trim() });
+    }
   }
   mq.addEventListener('change', () => { if (settings().theme === 'system') applyTheme(); });
 
@@ -262,13 +307,31 @@
     $('#quickInput').setAttribute('list', 'quickList');
     document.body.append(h('<datalist id="quickList"></datalist>'));
 
+    if (!MAC()) {
+      // Windows/Linux: menu aplikasi dibuka dari tombol ≡ (title bar dibuat sendiri, tanpa menu bar bawaan)
+      const mb = h(`<button class="icon-btn menu-btn" id="btnAppMenu" title="Menu (Alt)">${icon('menu')}</button>`);
+      $('.titlebar').prepend(mb);
+      const openMenu = () => { const r = mb.getBoundingClientRect(); api.menuPopup(r.left, r.bottom + 2); };
+      mb.onclick = openMenu;
+      // Alt saja (ditekan lalu dilepas tanpa tombol lain) membuka menu, seperti app Windows pada umumnya
+      let altAlone = false;
+      document.addEventListener('keydown', (e) => { altAlone = e.key === 'Alt' && !e.ctrlKey && !e.shiftKey && !e.metaKey; }, true);
+      document.addEventListener('keyup', (e) => {
+        // Tidak saat fokus di terminal / RDP: di sana Alt dipakai sebagai Meta (Alt+B, Alt+F, …).
+        const busy = document.activeElement && document.activeElement.closest('.xterm, .rdp-wrap');
+        if (e.key === 'Alt' && altAlone && !modalDepth && !busy) openMenu();
+        altAlone = false;
+      }, true);
+      window.addEventListener('blur', () => { altAlone = false; });
+    }
+
     const ta = $('#titleActions');
     ta.innerHTML = `
-      <button class="icon-btn" id="btnConsole" title="Serial console baru (⌘⇧S)">${icon('plug')}</button>
+      <button class="icon-btn" id="btnConsole" title="${withKey('Serial console baru', 'newConsole')}">${icon('plug')}</button>
       <button class="icon-btn" id="btnImport" title="Import sessions">${icon('import')}</button>
       <button class="icon-btn" id="btnExport" title="Export sessions">${icon('export')}</button>
       <button class="icon-btn" id="btnTheme"></button>
-      <button class="icon-btn" id="btnSettings" title="Settings (⌘,)">${icon('sliders')}</button>`;
+      <button class="icon-btn" id="btnSettings" title="${withKey('Settings', 'settings')}">${icon('sliders')}</button>`;
     $('#btnConsole').onclick = () => openConsoleDialog();
     $('#btnImport').onclick = doImport;
     $('#btnExport').onclick = doExport;
@@ -276,8 +339,8 @@
     $('#btnSettings').onclick = openSettings;
 
     $('#sideBtns').innerHTML = `
-      <button class="icon-btn" id="btnNewSession" title="Session baru (⌘N)">${icon('plus')}</button>
-      <button class="icon-btn" id="btnNewGroup" title="Group baru (⌘⇧N)">${icon('folderPlus')}</button>`;
+      <button class="icon-btn" id="btnNewSession" title="${withKey('Session baru', 'newSession')}">${icon('plus')}</button>
+      <button class="icon-btn" id="btnNewGroup" title="${withKey('Group baru', 'newGroup')}">${icon('folderPlus')}</button>`;
     $('#btnNewSession').onclick = () => openSessionDialog();
     $('#btnNewGroup').onclick = () => openGroupDialog();
     $('#tabAdd').onclick = () => $('#quickInput').focus();
@@ -473,10 +536,12 @@
     if (s.type === 'rdp') {
       showMenu(x, y, [
         { header: s.name },
-        { label: s.rdpMode === 'external' ? 'Buka di Windows App' : 'Buka di tab', icon: 'monitor', fn: () => openSession(sid) },
-        s.rdpMode === 'external'
-          ? { label: 'Buka di tab SSH Deck', icon: 'monitor', fn: () => createTab({ target: { sessionId: sid }, kind: 'rdp', title: s.name, color: safeColor(s.color), host: hostLabel(s) }) }
-          : { label: 'Buka di Windows App', icon: 'external', fn: () => launchRdp({ sessionId: sid }, s.name) },
+        ...(EMBED_RDP() ? [
+          { label: s.rdpMode === 'external' ? `Buka di ${RDP_APP()}` : 'Buka di tab', icon: 'monitor', fn: () => openSession(sid) },
+          s.rdpMode === 'external'
+            ? { label: 'Buka di tab SSH Deck', icon: 'monitor', fn: () => createTab({ target: { sessionId: sid }, kind: 'rdp', title: s.name, color: safeColor(s.color), host: hostLabel(s) }) }
+            : { label: `Buka di ${RDP_APP()}`, icon: 'external', fn: () => launchRdp({ sessionId: sid }, s.name) },
+        ] : [{ label: 'Connect', icon: 'monitor', fn: () => openSession(sid) }]),
         'sep',
         { label: 'Edit…', icon: 'edit', fn: () => openSessionDialog(s) },
         { label: 'Duplikat', icon: 'copy', fn: async () => { await api.duplicateSession(sid); refreshData(); } },
@@ -648,7 +713,7 @@
   function serialFieldsHtml(c) {
     return `
       <div class="field"><label>Port serial</label>
-        <div class="input-row"><input class="input mono grow" id="f_sport" list="f_sportList" value="${esc(c.portName)}" placeholder="Kosongkan = pilih saat connect (contoh: cu.usbserial-1410)" spellcheck="false"><button type="button" class="btn" id="f_sscan">Deteksi</button></div>
+        <div class="input-row"><input class="input mono grow" id="f_sport" list="f_sportList" value="${esc(c.portName)}" placeholder="Kosongkan = pilih saat connect (contoh: ${MAC() ? 'cu.usbserial-1410' : WIN() ? 'COM3' : 'ttyUSB0'})" spellcheck="false"><button type="button" class="btn" id="f_sscan">Deteksi</button></div>
         <datalist id="f_sportList"></datalist>
         <div class="hint" id="f_sportHint" style="margin-top:5px">Colok kabel USB-console, lalu klik Deteksi.</div></div>
       <div class="grid4">
@@ -700,7 +765,7 @@
       ...serialCfg(preset),
     };
     let type = ['serial', 'rdp'].includes(s.type) ? s.type : 'ssh';
-    const SCREENS = [['fullscreen', 'Otomatis (ikuti ukuran tab)'], ['1280x720', '1280 × 720'], ['1280x800', '1280 × 800'], ['1440x900', '1440 × 900'], ['1600x900', '1600 × 900'], ['1920x1080', '1920 × 1080'], ['2560x1440', '2560 × 1440']];
+    const SCREENS = [['fullscreen', EMBED_RDP() ? 'Otomatis (ikuti ukuran tab)' : 'Layar penuh'], ['1280x720', '1280 × 720'], ['1280x800', '1280 × 800'], ['1440x900', '1440 × 900'], ['1600x900', '1600 × 900'], ['1920x1080', '1920 × 1080'], ['2560x1440', '2560 × 1440']];
     const rd = {
       host: s.host || '', port: existing && s.type === 'rdp' ? s.port : ((preset.type === 'rdp' && preset.port) || 3389), username: s.username || '', domain: s.domain || preset.domain || '',
       screen: s.screen || 'fullscreen', multimon: !!s.multimon, clipboard: s.clipboard !== false, audio: s.audio || 'local', adminSession: !!s.adminSession, gateway: s.gateway || '',
@@ -733,14 +798,16 @@
             <div class="input-row"><input class="input mono grow" id="f_key" value="${esc(s.keyPath)}" placeholder="~/.ssh/id_ed25519" spellcheck="false"><button type="button" class="btn" id="f_keyBrowse">Pilih…</button></div></div>
           <div class="field"><label>Passphrase key (bila ada)</label><input class="input" id="f_pp" type="password" placeholder="${s.hasPassphrase ? '•••••••• tersimpan — kosongkan bila tidak diubah' : 'Kosongkan bila key tidak ber-passphrase / ditanya saat connect'}"></div>
         </div>
-        <div id="sec_agent"><p class="hint" style="margin:0 0 12px">Memakai ssh-agent macOS (<span class="mono">SSH_AUTH_SOCK</span>). Cocok bila key sudah di-<span class="mono">ssh-add</span> atau memakai 1Password/Secretive. Bila ditolak, app akan menanyakan password.</p></div>
-        <label class="check" style="margin-bottom:6px"><input type="checkbox" id="f_save" ${s.savePassword ? 'checked' : ''} ${enc ? '' : 'disabled'}> Simpan password/passphrase (terenkripsi di Keychain macOS)</label>
-        ${enc ? '' : '<p class="hint">Enkripsi Keychain tidak tersedia, password tidak akan disimpan.</p>'}
+        <div id="sec_agent"><p class="hint" style="margin:0 0 12px">${WIN()
+          ? 'Memakai OpenSSH Authentication Agent Windows (service <span class="mono">ssh-agent</span>) atau Pageant/1Password bila <span class="mono">SSH_AUTH_SOCK</span> diset. Cocok bila key sudah di-<span class="mono">ssh-add</span>. Bila ditolak, app akan menanyakan password.'
+          : `Memakai ssh-agent ${MAC() ? 'macOS' : ''} (<span class="mono">SSH_AUTH_SOCK</span>). Cocok bila key sudah di-<span class="mono">ssh-add</span> atau memakai 1Password${MAC() ? '/Secretive' : ''}. Bila ditolak, app akan menanyakan password.`}</p></div>
+        <label class="check" style="margin-bottom:6px"><input type="checkbox" id="f_save" ${s.savePassword ? 'checked' : ''} ${enc ? '' : 'disabled'}> Simpan password/passphrase (terenkripsi ${ENC_AT()})</label>
+        ${enc ? '' : `<p class="hint">Enkripsi ${MAC() ? 'Keychain ' : ''}tidak tersedia, password tidak akan disimpan.</p>`}
       </div>
       <div id="sec_serial">${serialFieldsHtml(serialCfg(s))}</div>
       <div id="sec_rdp">
-        <div class="field"><label>Tampilkan di</label>
-          <div class="seg" id="r_mode"><button type="button" data-v="embedded">Tab SSH Deck</button><button type="button" data-v="external">Microsoft Windows App</button></div></div>
+        <div class="field ${EMBED_RDP() ? '' : 'hidden'}"><label>Tampilkan di</label>
+          <div class="seg" id="r_mode"><button type="button" data-v="embedded">Tab SSH Deck</button><button type="button" data-v="external">${MAC() ? 'Microsoft Windows App' : 'Remote Desktop Connection'}</button></div></div>
         <div class="grid-hp">
           <div class="field"><label>Host / IP Windows</label><input class="input mono" id="r_host" value="${esc(rd.host)}" placeholder="10.0.0.50 atau jumpserver.domain.local" spellcheck="false"></div>
           <div class="field"><label>Port</label><input class="input mono" id="r_port" type="number" min="1" max="65535" value="${esc(rd.port)}"></div>
@@ -750,10 +817,10 @@
           <div class="field"><label>Domain (opsional)</label><input class="input mono" id="r_dom" value="${esc(rd.domain)}" placeholder="CORP" spellcheck="false"></div>
         </div>
         <div class="field"><label>Password</label><input class="input" id="r_pw" type="password" placeholder="${s.type === 'rdp' && s.hasPassword ? '•••••••• tersimpan — kosongkan bila tidak diubah' : 'Kosongkan untuk ditanya saat connect'}"></div>
-        <label class="check" style="margin-bottom:12px"><input type="checkbox" id="r_save" ${s.type !== 'rdp' || s.savePassword ? 'checked' : ''} ${enc ? '' : 'disabled'}> Simpan password (terenkripsi di Keychain macOS)</label>
+        <label class="check" style="margin-bottom:12px"><input type="checkbox" id="r_save" ${s.type !== 'rdp' || s.savePassword ? 'checked' : ''} ${enc ? '' : 'disabled'}> Simpan password (terenkripsi ${ENC_AT()})</label>
         <div class="grid2">
           <div class="field"><label>Layar</label><select class="input" id="r_screen">${SCREENS.map(([v, l]) => `<option value="${v}" ${rd.screen === v ? 'selected' : ''}>${l}</option>`).join('')}</select></div>
-          <div class="field"><label>Suara</label><select class="input" id="r_audio"><option value="local" ${rd.audio === 'local' ? 'selected' : ''}>Putar di Mac</option><option value="remote" ${rd.audio === 'remote' ? 'selected' : ''}>Putar di server</option><option value="off" ${rd.audio === 'off' ? 'selected' : ''}>Mati</option></select></div>
+          <div class="field"><label>Suara</label><select class="input" id="r_audio"><option value="local" ${rd.audio === 'local' ? 'selected' : ''}>Putar di ${THIS_PC()}</option><option value="remote" ${rd.audio === 'remote' ? 'selected' : ''}>Putar di server</option><option value="off" ${rd.audio === 'off' ? 'selected' : ''}>Mati</option></select></div>
         </div>
         <div class="grid2" style="margin-bottom:10px">
           <label class="check"><input type="checkbox" id="r_clip" ${rd.clipboard ? 'checked' : ''}> Clipboard bersama</label>
@@ -765,8 +832,10 @@
           <div class="field"><label>RD Gateway (opsional)</label><input class="input mono" id="r_gw" value="${esc(rd.gateway)}" placeholder="rdgw.domain.com[:443]" spellcheck="false"></div>
           <div class="field r-emb"><label>Keamanan</label><select class="input" id="r_sec">${[['any', 'Otomatis'], ['nla', 'NLA'], ['tls', 'TLS'], ['rdp', 'RDP standar']].map(([v, l]) => `<option value="${v}" ${rd.security === v ? 'selected' : ''}>${l}</option>`).join('')}</select></div>
         </div>
-        <p class="hint r-emb" style="margin:0 0 12px">Desktop Windows tampil di dalam tab SSH Deck lewat <b>guacd</b> (Apache Guacamole) di Docker. ⌘C / ⌘V di Mac menjadi Ctrl+C / Ctrl+V di Windows, clipboard teks otomatis tersinkron.</p>
-        <p class="hint r-ext" style="margin:0 0 12px">Dibuka di <b>Microsoft Windows App</b> (gratis di App Store) sebagai jendela terpisah. Password yang tersimpan disalin otomatis ke clipboard selama 30 detik — tinggal ⌘V saat diminta.</p>
+        <p class="hint r-emb" style="margin:0 0 12px">Desktop Windows tampil di dalam tab SSH Deck lewat <b>guacd</b> (Apache Guacamole) di Docker. ${MAC() ? '⌘C / ⌘V di Mac menjadi Ctrl+C / Ctrl+V di Windows' : `Shortcut Windows (Ctrl+C, Ctrl+V, Alt+F4 …) diteruskan ke server; ${scLabel('closeTab')} menutup tab`}, clipboard teks otomatis tersinkron.</p>
+        <p class="hint r-ext" style="margin:0 0 12px">${MAC()
+          ? 'Dibuka di <b>Microsoft Windows App</b> (gratis di App Store) sebagai jendela terpisah.'
+          : 'Dibuka di <b>Remote Desktop Connection</b> (mstsc, bawaan Windows) sebagai jendela terpisah.'} Password yang tersimpan disalin otomatis ke clipboard selama 30 detik — tinggal ${PASTE_KEY()} saat diminta.</p>
       </div>
       <div class="section-title">Lanjutan</div>
       <div class="field" id="sec_cmd"><label>Startup command (opsional)</label><input class="input mono" id="f_cmd" value="${esc(s.startupCmd)}" placeholder="contoh: sudo -i  atau  cd /var/log" spellcheck="false"></div>
@@ -803,7 +872,8 @@
           $$('.r-emb', el).forEach((x) => x.classList.toggle('hidden', v !== 'embedded'));
           $$('.r-ext', el).forEach((x) => x.classList.toggle('hidden', v !== 'external'));
         };
-        setMode(rdpMode);
+        if (EMBED_RDP()) setMode(rdpMode);
+        else { const keep = rdpMode; setMode('external'); rdpMode = keep; } // pilihan asli disimpan, supaya tetap berlaku bila di-import ke Mac
         $('#r_mode', el).onclick = (e) => { const b = e.target.closest('button'); if (b) setMode(b.dataset.v); };
         $('#f_type', el).onclick = (e) => { const b = e.target.closest('button'); if (b) setType(b.dataset.v); };
         if (existing) $$('#f_type button', el).forEach((b) => { b.disabled = b.dataset.v !== type; });
@@ -927,8 +997,8 @@
     const row = (label, hint, control) => `<div class="settings-row"><div><div class="label">${label}</div>${hint ? `<div class="hint">${hint}</div>` : ''}</div>${control}</div>`;
     const chk = (id, v) => `<input type="checkbox" id="${id}" ${v ? 'checked' : ''} style="width:16px;height:16px;accent-color:var(--accent)">`;
     const body = `
-      ${row('Tema', 'System mengikuti tampilan macOS', `<div class="seg" id="s_theme"><button type="button" data-v="system">System</button><button type="button" data-v="dark">Dark</button><button type="button" data-v="light">Light</button></div>`)}
-      ${row('Ukuran font terminal', '⌘+ / ⌘− untuk ubah cepat', `<input class="input" type="number" id="s_fs" min="8" max="32" value="${st.fontSize}">`)}
+      ${row('Tema', `System mengikuti tampilan ${MAC() ? 'macOS' : WIN() ? 'Windows' : 'sistem'}`, `<div class="seg" id="s_theme"><button type="button" data-v="system">System</button><button type="button" data-v="dark">Dark</button><button type="button" data-v="light">Light</button></div>`)}
+      ${row('Ukuran font terminal', `${MAC() ? '⌘+ / ⌘−' : 'Ctrl+= / Ctrl+−'} untuk ubah cepat`, `<input class="input" type="number" id="s_fs" min="8" max="32" value="${st.fontSize}">`)}
       ${row('Font terminal', '', `<input class="input mono" id="s_ff" value="${esc(st.fontFamily)}">`)}
       ${row('Scrollback', 'Jumlah baris riwayat di terminal', `<input class="input" type="number" id="s_sb" min="500" max="200000" step="500" value="${st.scrollback}">`)}
       ${row('Copy saat seleksi', 'Teks yang diseleksi langsung tersalin (gaya MobaXterm)', chk('s_cos', st.copyOnSelect))}
@@ -940,11 +1010,11 @@
       ${row('Batas history', 'Jumlah entri history yang disimpan', `<input class="input" type="number" id="s_hl" min="10" max="5000" value="${st.historyLimit}">`)}
       ${row('Folder log', `<span class="mono">${esc(S.data.logDir)}</span>`, '<button type="button" class="btn btn-sm" id="s_openlog">Buka</button>')}
       ${row('Host key tersimpan', `${S.data.knownHostsCount} host dikenal`, '<button type="button" class="btn btn-sm" id="s_clearkh">Hapus semua</button>')}
-      <div class="section-title" style="margin-top:14px">Remote Desktop (guacd)</div>
+      ${EMBED_RDP() ? `<div class="section-title" style="margin-top:14px">Remote Desktop (guacd)</div>
       ${row('Alamat guacd', 'Default 127.0.0.1:4822 (container Docker lokal). Lalu lintas ke guacd tidak terenkripsi — pakai loopback.', `<div class="input-row" style="width:260px"><input class="input mono grow" id="s_gh" value="${esc(st.guacdHost)}" spellcheck="false"><input class="input mono" id="s_gp" type="number" min="1" max="65535" value="${st.guacdPort}" style="width:80px"></div>`)}
       ${row('guacd di Docker', 'Target localhost/127.0.0.1 (mis. tunnel SSH) diarahkan ke host.docker.internal', chk('s_gd', st.guacdDocker))}
       ${row('Resolusi Retina', 'Desktop remote lebih tajam di layar Retina; matikan bila koneksi lambat (VPN)', chk('s_hd', st.rdpHiDpi))}
-      ${row('Status guacd', '<span id="s_gstat">mengecek…</span>', '<button type="button" class="btn btn-sm" id="s_gstart">Jalankan via Docker</button>')}`;
+      ${row('Status guacd', '<span id="s_gstat">mengecek…</span>', '<button type="button" class="btn btn-sm" id="s_gstart">Jalankan via Docker</button>')}` : ''}`;
     let theme = st.theme;
     const r = await modal({
       title: 'Settings', icon: 'sliders', wide: true, body,
@@ -954,22 +1024,24 @@
         setT(theme);
         $('#s_theme', el).onclick = (e) => { const b = e.target.closest('button'); if (b) { setT(b.dataset.v); saveSettings({ theme: b.dataset.v }); } };
         $('#s_openlog', el).onclick = () => api.openLogDir();
-        const gstat = async () => {
-          const c = await api.guacdCheck().catch(() => ({ ok: false }));
-          const e = $('#s_gstat', el);
-          if (e) e.innerHTML = c.ok ? `<span style="color:var(--ok)">● jalan</span> di <span class="mono">${esc(c.host)}:${c.port}</span>` : `<span style="color:var(--err)">● tidak jalan</span> di <span class="mono">${esc(c.host)}:${c.port}</span>`;
-        };
-        gstat();
-        $('#s_gstart', el).onclick = async (ev) => {
-          const b = ev.currentTarget;
-          b.disabled = true;
-          const off = api.onGuacdProgress((m) => { const e = $('#s_gstat', el); if (e) e.textContent = m; });
-          const r = await api.guacdStart().catch((e) => ({ ok: false, error: e.message }));
-          off();
-          b.disabled = false;
-          if (r && r.ok) toast('guacd jalan', 'ok'); else toast(`guacd: ${(r && r.error) || 'gagal'}`, 'err');
+        if (EMBED_RDP()) {
+          const gstat = async () => {
+            const c = await api.guacdCheck().catch(() => ({ ok: false }));
+            const e = $('#s_gstat', el);
+            if (e) e.innerHTML = c.ok ? `<span style="color:var(--ok)">● jalan</span> di <span class="mono">${esc(c.host)}:${c.port}</span>` : `<span style="color:var(--err)">● tidak jalan</span> di <span class="mono">${esc(c.host)}:${c.port}</span>`;
+          };
           gstat();
-        };
+          $('#s_gstart', el).onclick = async (ev) => {
+            const b = ev.currentTarget;
+            b.disabled = true;
+            const off = api.onGuacdProgress((m) => { const e = $('#s_gstat', el); if (e) e.textContent = m; });
+            const r = await api.guacdStart().catch((e) => ({ ok: false, error: e.message }));
+            off();
+            b.disabled = false;
+            if (r && r.ok) toast('guacd jalan', 'ok'); else toast(`guacd: ${(r && r.error) || 'gagal'}`, 'err');
+            gstat();
+          };
+        }
         $('#s_clearkh', el).onclick = async () => {
           if (await confirmBox('Hapus host key', 'Semua host akan ditanya ulang fingerprint-nya saat connect berikutnya.', 'Hapus', true)) {
             await api.clearKnownHosts(); S.data = await api.getState(); toast('Host key dihapus', 'ok');
@@ -979,7 +1051,7 @@
       validate: (el) => ({
         theme,
         fontSize: +$('#s_fs', el).value,
-        fontFamily: $('#s_ff', el).value.trim() || 'Menlo, monospace',
+        fontFamily: $('#s_ff', el).value.trim() || DEFAULT_MONO(),
         scrollback: +$('#s_sb', el).value,
         copyOnSelect: $('#s_cos', el).checked,
         rightClickPaste: $('#s_rcp', el).checked,
@@ -988,10 +1060,12 @@
         logAll: $('#s_log', el).checked,
         confirmClose: $('#s_cc', el).checked,
         historyLimit: +$('#s_hl', el).value,
-        guacdHost: $('#s_gh', el).value.trim(),
-        guacdPort: +$('#s_gp', el).value,
-        guacdDocker: $('#s_gd', el).checked,
-        rdpHiDpi: $('#s_hd', el).checked,
+        ...(EMBED_RDP() ? {
+          guacdHost: $('#s_gh', el).value.trim(),
+          guacdPort: +$('#s_gp', el).value,
+          guacdDocker: $('#s_gd', el).checked,
+          rdpHiDpi: $('#s_hd', el).checked,
+        } : {}),
       }),
     });
     if (r) { await saveSettings(r.value); toast('Settings disimpan', 'ok'); }
@@ -1072,7 +1146,7 @@
     const r = await modal({
       title: req.title || (isPP ? 'Passphrase' : 'Password'), icon: isPP ? 'key' : 'lock',
       body: `<div class="field"><label>${isPP ? 'Passphrase private key' : 'Password'}</label><input class="input" type="password" id="pr_v" autocomplete="off"></div>
-        ${req.canSave ? `<label class="check"><input type="checkbox" id="pr_save"> Simpan di Keychain macOS</label>` : ''}`,
+        ${req.canSave ? `<label class="check"><input type="checkbox" id="pr_save"> ${SAVE_SECRET()}</label>` : ''}`,
       buttons: [{ id: 'c', label: 'Batal', cancel: true }, { id: 'ok', label: 'Login', primary: true }],
       validate: (el) => ({ value: $('#pr_v', el).value, save: !!($('#pr_save', el) || {}).checked }),
     });
@@ -1088,7 +1162,7 @@
           <div class="field"><label>Domain (opsional)</label><input class="input mono" id="rl_dom" value="${esc(req.domain)}" placeholder="CORP" spellcheck="false" autocomplete="off"></div>
         </div>
         <div class="field"><label>Password</label><input class="input" type="password" id="pr_v" autocomplete="off"></div>
-        ${req.canSave ? '<label class="check"><input type="checkbox" id="pr_save"> Simpan di Keychain macOS</label>' : ''}`,
+        ${req.canSave ? `<label class="check"><input type="checkbox" id="pr_save"> ${SAVE_SECRET()}</label>` : ''}`,
       buttons: [{ id: 'c', label: 'Batal', cancel: true }, { id: 'ok', label: 'Login', primary: true }],
       onMount: (el) => setTimeout(() => $(req.username ? '#pr_v' : '#rl_user', el).focus(), 0),
       validate: (el) => {
@@ -1159,7 +1233,7 @@
     const s = S.data.sessions.find((x) => x.id === sessionId);
     if (!s) { toast('Session tidak ditemukan', 'err'); return; }
     if (s.type === 'rdp') {
-      if (s.rdpMode === 'external') { launchRdp({ sessionId }, s.name, oncePassword); return; }
+      if (!EMBED_RDP() || s.rdpMode === 'external') { launchRdp({ sessionId }, s.name, oncePassword); return; }
       createTab({ target: { sessionId }, kind: 'rdp', title: s.name, color: safeColor(s.color), host: hostLabel(s), oncePassword });
       return;
     }
@@ -1180,7 +1254,7 @@
     }
     if (r && r.needApp) {
       const go = await modal({
-        title: 'Windows App belum terinstall', icon: 'monitor',
+        title: `${RDP_APP()} belum terinstall`, icon: 'monitor',
         body: '<p>RDP dibuka memakai <b>Microsoft Windows App</b> (dulu bernama Microsoft Remote Desktop), gratis dari Mac App Store. Install sekali, lalu klik connect lagi.</p>',
         buttons: [{ id: 'c', label: 'Nanti', cancel: true }, { id: 'store', label: 'Buka App Store', primary: true }],
       });
@@ -1202,6 +1276,7 @@
 
   function openRdpQuick(spec, name) {
     const sp = { host: spec.host, port: +spec.port || 3389, username: spec.username || '', domain: spec.domain || '' };
+    if (!EMBED_RDP()) { launchRdp({ spec: sp }, name || sp.host); return; }
     createTab({ target: { spec: sp }, kind: 'rdp', title: name || sp.host, color: '', host: rdpLabel(sp), quick: true });
   }
 
@@ -1216,7 +1291,7 @@
       ${opts.color ? `<span class="tab-color" style="background:${opts.color}"></span>` : ''}
       <span class="dot"></span><span class="tab-kind">${icon(opts.kind === 'sftp' ? 'folder' : opts.kind === 'serial' ? 'plug' : opts.kind === 'rdp' ? 'monitor' : 'terminal', 'ic-sm')}</span>
       <span class="tab-title">${esc(opts.title)}</span>
-      <button class="icon-btn tab-close" title="Tutup tab (⌘W)">${icon('x', 'ic-sm')}</button></div>`);
+      <button class="icon-btn tab-close" title="${withKey('Tutup tab', 'closeTab')}">${icon('x', 'ic-sm')}</button></div>`);
     tab.btn.addEventListener('click', (e) => { if (e.target.closest('.tab-close')) closeTab(tab); else activateTab(tab); });
     tab.btn.addEventListener('auxclick', (e) => { if (e.button === 1) closeTab(tab); });
     tab.btn.addEventListener('contextmenu', (e) => {
@@ -1225,7 +1300,7 @@
         tab.kind !== 'serial' ? { label: 'Duplikat tab', icon: 'copy', fn: () => duplicateTab(tab) } : null,
         tab.term ? { label: tab.rec ? 'Stop rekam…' : 'Mulai rekam console', icon: tab.rec ? 'stop' : 'record', fn: () => toggleRecord(tab) } : null,
         tab.term ? { label: 'Export layar ke file…', icon: 'fileText', fn: () => exportScreen(tab) } : null,
-        tab.kind === 'rdp' ? { label: 'Buka di Windows App', icon: 'external', fn: () => launchRdp(tab.target, tab.title) } : null,
+        tab.kind === 'rdp' ? { label: `Buka di ${RDP_APP()}`, icon: 'external', fn: () => launchRdp(tab.target, tab.title) } : null,
         { label: 'Reconnect', icon: 'refresh', fn: () => reconnect(tab) },
         { label: 'Putuskan', icon: 'power', fn: () => disconnectTab(tab), disabled: tab.status !== 'connected' },
         'sep',
@@ -1254,15 +1329,15 @@
     const acts = $('.vt-actions', tab.view);
     const btn = (id, ic, title, fn) => { const b = h(`<button class="icon-btn" data-a="${id}" title="${esc(title)}">${icon(ic)}</button>`); b.onclick = fn; acts.append(b); return b; };
     if (opts.kind === 'ssh') {
-      tab.sftpBtn = btn('sftp', 'columns', 'Panel SFTP (⌘B)', () => toggleSftp(tab));
+      tab.sftpBtn = btn('sftp', 'columns', withKey('Panel SFTP', 'toggleSftp'), () => toggleSftp(tab));
       acts.append(h('<span class="vt-sep"></span>'));
-      btn('dup', 'copy', 'Duplikat tab (⌘D)', () => duplicateTab(tab));
+      btn('dup', 'copy', withKey('Duplikat tab', 'duplicateTab'), () => duplicateTab(tab));
     }
     if (opts.kind === 'ssh' || opts.kind === 'serial') {
       tab.recLabel = h('<span class="vt-rec hidden"></span>');
       acts.append(tab.recLabel);
-      tab.recBtn = btn('rec', 'record', 'Rekam teks console (⌘⇧R)', () => toggleRecord(tab));
-      btn('exp', 'fileText', 'Export layar / scrollback ke file (⌘⇧E)', () => exportScreen(tab));
+      tab.recBtn = btn('rec', 'record', withKey('Rekam teks console', 'toggleRecord'), () => toggleRecord(tab));
+      btn('exp', 'fileText', withKey('Export layar / scrollback ke file', 'exportScreen'), () => exportScreen(tab));
       acts.append(h('<span class="vt-sep"></span>'));
     }
     if (opts.kind === 'serial') {
@@ -1277,7 +1352,7 @@
       acts.append(h('<span class="vt-res"></span>'));
       btn('cad', 'keyboard', 'Kirim Ctrl+Alt+Del', () => rdpCtrlAltDel(tab));
       tab.fsBtn = btn('fs', 'maximize', 'Fullscreen', () => rdpToggleFullscreen(tab));
-      btn('ext', 'external', 'Buka di Microsoft Windows App', () => launchRdp(tab.target, tab.title));
+      btn('ext', 'external', `Buka di ${MAC() ? 'Microsoft Windows App' : 'Remote Desktop Connection'}`, () => launchRdp(tab.target, tab.title));
       acts.append(h('<span class="vt-sep"></span>'));
     }
     if (opts.quick && opts.kind === 'rdp') btn('save', 'save', 'Simpan sebagai session', () => openSessionDialog(null, { type: 'rdp', ...opts.target.spec }));
@@ -1286,7 +1361,7 @@
       const q = opts.target.quick;
       openSessionDialog(null, { host: q.host, port: q.port, username: q.username, authType: q.keyPath ? 'key' : 'password', keyPath: q.keyPath });
     });
-    btn('re', 'refresh', 'Reconnect (⌘R)', () => reconnect(tab));
+    btn('re', 'refresh', withKey('Reconnect', 'reconnect'), () => reconnect(tab));
     tab.discBtn = btn('disc', 'power', 'Putuskan koneksi', () => disconnectTab(tab));
 
     // terminal
@@ -1334,6 +1409,28 @@
       else if (['closed', 'failed', 'auth-failed'].includes(tab.status) && d === '\r') reconnect(tab);
     });
     term.onResize(({ cols, rows }) => { if (tab.status === 'connected' && tab.kind === 'ssh') api.resize(tab.id, cols, rows); });
+    // Windows/Linux (gaya Windows Terminal): Ctrl+C menyalin bila ada seleksi, selain itu tetap ^C (SIGINT);
+    // Ctrl+V / Ctrl+Shift+V / Shift+Insert menempel; Ctrl+Shift+C selalu menyalin. Mac memakai ⌘C/⌘V dari menu Edit.
+    if (!MAC()) {
+      const pasteClip = async () => { const t = await api.clipboardRead(); if (t && tab.status === 'connected') term.paste(t); };
+      term.attachCustomKeyEventHandler((e) => {
+        if (e.type !== 'keydown' || e.altKey || e.metaKey) return true;
+        const k = e.code;
+        if (e.shiftKey && !e.ctrlKey && k === 'Insert') { e.preventDefault(); pasteClip(); return false; }
+        if (!e.ctrlKey) return true;
+        if (k === 'KeyC' && (e.shiftKey || term.hasSelection())) {
+          e.preventDefault();
+          if (term.hasSelection()) { api.clipboardWrite(term.getSelection()); if (!e.shiftKey) term.clearSelection(); }
+          return false;
+        }
+        if (k === 'KeyV' || (k === 'Insert' && !e.shiftKey && term.hasSelection())) {
+          e.preventDefault();
+          if (k === 'KeyV') pasteClip(); else api.clipboardWrite(term.getSelection());
+          return false;
+        }
+        return true;
+      });
+    }
     term.onSelectionChange(() => {
       if (!settings().copyOnSelect || !term.hasSelection()) return;
       const sel = term.getSelection();
@@ -1483,7 +1580,7 @@
     if (tab.term && status !== prev) {
       const t = tab.term;
       if (status === 'connecting') t.write(`\x1b[90m› ${msg}\x1b[0m\r\n`);
-      else if (status === 'failed' || status === 'auth-failed') t.write(`\r\n\x1b[31m✖ ${msg}\x1b[0m\r\n\x1b[90m  Tekan Enter untuk mencoba lagi, ⌘W untuk menutup tab.\x1b[0m\r\n`);
+      else if (status === 'failed' || status === 'auth-failed') t.write(`\r\n\x1b[31m✖ ${msg}\x1b[0m\r\n\x1b[90m  Tekan Enter untuk mencoba lagi, ${scLabel('closeTab')} untuk menutup tab.\x1b[0m\r\n`);
       else if (status === 'closed') t.write('\r\n\x1b[33m● Koneksi terputus.\x1b[0m \x1b[90mTekan Enter untuk reconnect.\x1b[0m\r\n');
     }
 
@@ -1530,7 +1627,7 @@
       if (!t.recBtn) continue;
       t.recBtn.classList.toggle('rec-on', !!t.rec);
       t.recBtn.innerHTML = icon(t.rec ? 'stop' : 'record');
-      t.recBtn.title = t.rec ? 'Stop rekam & export (⌘⇧R)' : 'Rekam teks console (⌘⇧R)';
+      t.recBtn.title = withKey(t.rec ? 'Stop rekam & export' : 'Rekam teks console', 'toggleRecord');
       t.recLabel.classList.toggle('hidden', !t.rec);
       if (t.rec) {
         const s = Math.floor((Date.now() - t.rec.start) / 1000);
@@ -1829,7 +1926,7 @@
     tab.rdpWrap.addEventListener('mousedown', () => { if (document.activeElement !== tab.rdpWrap) tab.rdpWrap.focus(); }, true);
     tab.rdpWrap.addEventListener('blur', () => { try { kb.reset(); } catch { /* ignore */ } });
     tab.rdpWrap.addEventListener('focus', () => rdpPushClipboard(tab));
-    // Cadangan bila menu Edit macOS yang menangani ⌘C/⌘V/⌘X (keydown tidak sampai ke halaman).
+    // Cadangan bila menu Edit (⌘C/⌘V/⌘X di Mac, atau klik Copy/Paste di menu) memicu event clipboard.
     for (const [ev, ch] of [['paste', 'v'], ['copy', 'c'], ['cut', 'x']]) {
       tab.rdpWrap.addEventListener(ev, (e) => {
         const st = tab.rdp;
@@ -1851,14 +1948,20 @@
       return true;
     }
     const isMeta = KS_META.includes(k);
-    if (down && tab.rdpKb.modifiers.meta && !isMeta) {
+    const isCtrl = k === KS_CTRL_L || k === KS_CTRL_R;
+    const mods = tab.rdpKb.modifiers;
+    if (MAC() && down && mods.meta && !isMeta) {
       const ch = k < 0x100 ? String.fromCharCode(k).toLowerCase() : '';
       if (RDP_APP_KEYS.has(ch) || /^[1-9]$/.test(ch)) return true; // biarkan menu SSH Deck yang menangani
       if (ch === 'v' || ch === 'c' || ch === 'x') st.lastShortcut = { ch, t: Date.now() };
     }
-    if (down && (isMeta || k === KS_CTRL_L || k === KS_CTRL_R)) rdpPushClipboard(tab);
-    // ⌘ di Mac = Ctrl di Windows (⌘C, ⌘V, ⌘A, ⌘Z …)
-    const sym = isMeta ? (k === 0xffe8 || k === 0xffec ? KS_CTRL_R : KS_CTRL_L) : k;
+    if (!MAC() && down && mods.ctrl && !isCtrl && !mods.alt) {
+      const ch = k < 0x100 ? String.fromCharCode(k).toLowerCase() : '';
+      if (ch === 'v' || ch === 'c' || ch === 'x') st.lastShortcut = { ch, t: Date.now() };
+    }
+    if (down && (isMeta || isCtrl)) rdpPushClipboard(tab);
+    // Mac: ⌘ = Ctrl di Windows (⌘C, ⌘V, ⌘A, ⌘Z …). Windows/Linux: tombol dikirim apa adanya.
+    const sym = MAC() && isMeta ? (k === 0xffe8 || k === 0xffec ? KS_CTRL_R : KS_CTRL_L) : k;
     rdpSendKey(st, down, sym);
     return false;
   }
@@ -1868,7 +1971,7 @@
     st.client.sendKeyEvent(down ? 1 : 0, sym);
   }
 
-  // Clipboard Mac → Windows: dikirim saat tab difokus / sebelum shortcut ⌘ / Ctrl, hanya bila berubah.
+  // Clipboard lokal → Windows remote: dikirim saat tab difokus / sebelum shortcut ⌘ / Ctrl, hanya bila berubah.
   function rdpPushClipboard(tab, force = false) {
     const st = tab.rdp;
     if (!st || !st.connected || st.noClip || st.clipPending) return;
@@ -2148,7 +2251,7 @@
       return;
     }
     if (tab.rdpGuacdDown) { rdpGuacdHelp(tab, card, msg); return; }
-    const ext = '<button class="btn" data-a="ext">Buka di Windows App</button>';
+    const ext = `<button class="btn" data-a="ext">Buka di ${RDP_APP()}</button>`;
     card.innerHTML = `${icon(status === 'closed' ? 'power' : status === 'auth-failed' ? 'lock' : 'alert')}
       <h3>${status === 'closed' ? 'Koneksi terputus' : status === 'auth-failed' ? 'Login ditolak' : 'Gagal terhubung'}</h3>
       <p>${esc(msg)}</p>${tab.rdpDetail ? `<p class="hint mono ov-detail">${esc(tab.rdpDetail)}</p>` : ''}
@@ -2163,16 +2266,16 @@
     const info = await api.guacdInfo().catch(() => ({ command: '', docker: false }));
     if (tab.closed || !tab.rdpGuacdDown || tab.status === 'connected') return;
     card.innerHTML = `${icon('monitor')}<h3>guacd belum jalan</h3>
-      <p>Remote Desktop di dalam SSH Deck memakai <b>guacd</b> (Apache Guacamole) yang berjalan di Mac ini lewat Docker. Cukup sekali setup; container-nya ikut jalan otomatis setiap Docker menyala.</p>
+      <p>Remote Desktop di dalam SSH Deck memakai <b>guacd</b> (Apache Guacamole) yang berjalan di ${THIS_PC()} lewat Docker. Cukup sekali setup; container-nya ikut jalan otomatis setiap Docker menyala.</p>
       <div class="ov-cmd"><code>${esc(info.command)}</code><button class="btn btn-sm" data-a="copy" title="Salin perintah">${icon('copy', 'ic-sm')}</button></div>
       <div class="ov-actions">
         <button class="btn btn-primary" data-a="start" ${info.docker ? '' : 'disabled'}>${icon('play', 'ic-sm')} Jalankan guacd otomatis</button>
         <button class="btn" data-a="re">Coba lagi</button>
-        <button class="btn" data-a="ext">Buka di Windows App</button>
+        <button class="btn" data-a="ext">Buka di ${RDP_APP()}</button>
       </div>
-      <p class="hint ov-progress">${info.docker ? esc(msg) : 'Docker tidak ditemukan — install <b>Docker Desktop</b> atau <b>OrbStack</b> dulu, lalu klik “Coba lagi”.'}</p>`;
+      <p class="hint ov-progress">${info.docker ? esc(msg) : `Docker tidak ditemukan — install <b>Docker Desktop</b>${MAC() ? ' atau <b>OrbStack</b>' : ''} dulu, lalu klik “Coba lagi”.`}</p>`;
     const b = (a) => $(`[data-a=${a}]`, card);
-    b('copy').onclick = () => { api.clipboardWrite(info.command); toast('Perintah disalin — jalankan di Terminal', 'ok'); };
+    b('copy').onclick = () => { api.clipboardWrite(info.command); toast(`Perintah disalin — jalankan di ${WIN() ? 'PowerShell' : 'Terminal'}`, 'ok'); };
     b('re').onclick = () => connectRdp(tab);
     b('ext').onclick = () => launchRdp(tab.target, tab.title);
     b('start').onclick = async () => {
@@ -2240,7 +2343,7 @@
       });
       this.list.addEventListener('contextmenu', (e) => this.onContext(e));
       this.list.addEventListener('keydown', (e) => this.onKey(e));
-      // drag & drop dari Finder
+      // drag & drop dari Finder / Explorer
       this.list.addEventListener('dragover', (e) => {
         if (!e.dataTransfer.types.includes('Files') || !this.ready()) return;
         e.preventDefault();
@@ -2560,7 +2663,7 @@
   function renderWelcome() {
     const el = $('#welcome');
     const recent = [...S.data.sessions].sort((a, b) => (b.lastUsed || 0) - (a.lastUsed || 0)).slice(0, 6);
-    const kb = (k, d) => `<div><span>${d}</span><span>${k.split(' ').map((x) => `<kbd>${x}</kbd>`).join(' ')}</span></div>`;
+    const kb = (k, d) => { const a = scKeys(k); return a ? `<div><span>${d}</span><span>${a.map((x) => `<kbd>${x}</kbd>`).join(' ')}</span></div>` : ''; };
     el.innerHTML = `<div class="welcome-inner">
       <div class="big-logo">${icon('terminal')}</div>
       <h1>SSH Deck</h1>
@@ -2576,9 +2679,10 @@
         <div class="card" data-sid="${s.id}">${icon(s.type === 'rdp' ? 'monitor' : s.type === 'serial' ? 'plug' : 'server', 'ic-lg')}<div style="min-width:0"><div class="card-name">${esc(s.name)}</div><div class="card-sub">${esc(hostLabel(s))}</div></div></div>`).join('')}</div>` : ''}
       <h2>Shortcut</h2>
       <div class="shortcuts">
-        ${kb('⌘ N', 'Session baru')}${kb('⌘ K', 'Quick connect')}${kb('⌘ W', 'Tutup tab')}${kb('⌘ D', 'Duplikat tab')}
-        ${kb('⌘ R', 'Reconnect')}${kb('⌘ B', 'Panel SFTP')}${kb('⌘ 1–9', 'Pindah tab')}${kb('⌘ ⇧ L', 'Dark / Light')}
-        ${kb('⌘ + / −', 'Ukuran font')}${kb('⌘ ,', 'Settings')}${kb('⌘ ⇧ S', 'Serial console')}${kb('⌘ ⇧ R', 'Rekam console')}${kb('⌘ ⇧ E', 'Export layar')}
+        ${kb('newSession', 'Session baru')}${kb('quickConnect', 'Quick connect')}${kb('closeTab', 'Tutup tab')}${kb('duplicateTab', 'Duplikat tab')}
+        ${kb('reconnect', 'Reconnect')}${kb('toggleSftp', 'Panel SFTP')}${kb('tabs', 'Pindah tab')}${kb('toggleTheme', 'Dark / Light')}
+        ${kb('font', 'Ukuran font')}${kb('settings', 'Settings')}${kb('newConsole', 'Serial console')}${kb('toggleRecord', 'Rekam console')}${kb('exportScreen', 'Export layar')}
+        ${MAC() ? '' : '<div><span>Copy seleksi</span><span><kbd>Ctrl</kbd> <kbd>C</kbd></span></div><div><span>Paste</span><span><kbd>Ctrl</kbd> <kbd>V</kbd></span></div>'}
       </div></div>`;
     $('#wNew').onclick = () => openSessionDialog();
     $('#wQuick').onclick = () => $('#quickInput').focus();
@@ -2589,7 +2693,18 @@
   }
 
   // ================================================================ menu & keyboard
+  async function openAbout() {
+    const r = await modal({
+      title: 'SSH Deck', icon: 'terminal',
+      body: `<p style="margin:0 0 8px">Versi <span class="mono">${esc(S.data.appVersion || '')}</span></p>
+        <p class="hint" style="margin:0">SSH, SFTP, serial console & Remote Desktop. Open source, lisensi MIT.</p>`,
+      buttons: [{ id: 'gh', label: 'Buka GitHub' }, { id: 'ok', label: 'Tutup', primary: true, cancel: true }],
+    });
+    if (r && r.id === 'gh') api.openExternal('https://github.com/ykswar/ssh-deck');
+  }
+
   const MENU = {
+    about: openAbout,
     settings: openSettings,
     newSession: () => openSessionDialog(),
     newGroup: () => openGroupDialog(),
@@ -2620,9 +2735,28 @@
     activateTab(S.tabs[(i + d + S.tabs.length) % S.tabs.length]);
   }
 
+  // Windows/Linux: shortcut app (Ctrl+Shift+huruf, Ctrl+, Ctrl+= / − / 0, Ctrl+Tab). Capture phase = sebelum xterm/Guacamole.
+  function winShortcut(e) {
+    if (MAC() || !e.ctrlKey || e.altKey || e.metaKey || (e.repeat && e.code !== 'Tab')) return null;
+    const inRdp = S.active && S.active.kind === 'rdp' && S.active.rdp && S.active.rdp.connected && document.activeElement === S.active.rdpWrap;
+    // Di tab RDP hampir semua kombinasi milik Windows remote; yang tetap milik SSH Deck hanya tutup tab & settings.
+    if (e.shiftKey && WIN_SHIFT_KEYS[e.code]) return inRdp && e.code !== 'KeyW' ? null : WIN_SHIFT_KEYS[e.code];
+    if (e.shiftKey) return e.code === 'Tab' && !inRdp ? 'prevTab' : null;
+    if (e.code === 'Comma') return 'settings';
+    if (inRdp) return null;
+    if (e.code === 'Tab') return 'nextTab';
+    if (e.code === 'Equal' || e.code === 'NumpadAdd') return 'fontUp';
+    if (e.code === 'Minus' || e.code === 'NumpadSubtract') return 'fontDown';
+    if (e.code === 'Digit0' || e.code === 'Numpad0') return 'fontReset';
+    return null;
+  }
+
   document.addEventListener('keydown', (e) => {
     if (modalDepth) return;
+    const act = winShortcut(e);
+    if (act && MENU[act]) { e.preventDefault(); e.stopPropagation(); MENU[act](); return; }
     if ((e.metaKey || e.ctrlKey) && /^[1-9]$/.test(e.key)) {
+      if (!MAC() && S.active && S.active.kind === 'rdp' && document.activeElement === S.active.rdpWrap) return;
       const t = e.key === '9' ? S.tabs[S.tabs.length - 1] : S.tabs[+e.key - 1];
       if (t) { e.preventDefault(); e.stopPropagation(); activateTab(t); }
     }
@@ -2634,6 +2768,9 @@
   // ================================================================ init
   async function init() {
     S.data = await api.getState();
+    PLAT = ['darwin', 'win32', 'linux'].includes(S.data.platform) ? S.data.platform : 'darwin';
+    $('#app').className = `platform-${PLAT}`;
+    document.documentElement.dataset.platform = PLAT;
     S.lastSftpWidth = 440;
     applyTheme();
     setupChrome();
@@ -2645,6 +2782,7 @@
     renderQuickList();
     renderStatus();
     renderTransfers();
+    window.__sshdeckReady = true;
   }
   init();
 })();
