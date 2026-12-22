@@ -58,10 +58,8 @@
       const ver = String(rel.tag_name || '').replace(/^v/, '');
       if (/^\d+\.\d+\.\d+/.test(ver)) for (const el of document.querySelectorAll('[data-version]')) el.textContent = `${T.version} ${ver}`;
       for (const a of rel.assets || []) {
-        // Tombol Windows menuju halaman rilis; diarahkan ke file langsung hanya bila installer-nya memang sudah ada
         const w = /^SSH-Deck-win-(arm64|x64)-setup\.exe$/.exec(a.name);
         if (w) {
-          for (const el of document.querySelectorAll(`[data-win="${w[1]}"]`)) el.href = `https://github.com/ykswar/ssh-deck/releases/latest/download/${a.name}`;
           for (const el of document.querySelectorAll(`[data-size="win-${w[1]}"]`)) el.textContent = mb(a.size);
           continue;
         }
