@@ -10,7 +10,7 @@
 
 ### Windows
 
-Jalankan installer. App belum punya sertifikat code signing, jadi bila SmartScreen muncul klik **More info → Run anyway**. Tidak perlu hak administrator atau Docker. Versi portable: file `.zip`.
+Jalankan installer. App belum punya sertifikat code signing, jadi bila SmartScreen muncul klik **More info → Run anyway**. Tidak perlu hak administrator. Versi portable: file `.zip`.
 
 ### Mac
 
@@ -20,6 +20,7 @@ Jalankan installer. App belum punya sertifikat code signing, jadi bila SmartScre
    xattr -cr "/Applications/SSH Deck.app"
    ```
    Atau buka app sekali, lalu **System Settings → Privacy & Security → Open Anyway**.
-3. Untuk Remote Desktop di dalam tab: pasang Docker Desktop atau OrbStack, lalu klik **Jalankan guacd otomatis** saat pertama membuka session RDP.
+
+Remote Desktop langsung bisa dipakai di Mac dan Windows, tanpa Docker.
 
 Butuh macOS 13 Ventura atau lebih baru. Cek integritas file dengan `SHA256SUMS.txt`.
