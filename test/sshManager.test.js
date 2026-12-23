@@ -262,6 +262,16 @@ const conn = (...a) => mgr.connect(...a).catch((e) => ({ ok: false, error: e.mes
   assert.strictEqual(agentPath({}, 'darwin', () => true), null);
   step('Windows: nama file disanitasi, ssh-agent lewat named pipe');
 
+  // 18. daftar tema harus sama di store, CSS, warna terminal, dan menu
+  const readSrc = (f) => fs.readFileSync(path.join(__dirname, '..', f), 'utf8');
+  for (const t of ['dark', 'light', 'samudra', 'hutan', 'senja', 'fosfor', 'kertas']) {
+    assert.ok(readSrc('renderer/styles.css').includes(`html[data-theme="${t}"]`), `CSS ${t}`);
+    assert.ok(readSrc('renderer/app.js').includes(`\n    ${t}: {`), `TERM_THEMES ${t}`);
+    assert.ok(readSrc('src/main.js').includes(`['${t}', `), `menu ${t}`);
+    assert.ok(new RegExp(`const THEMES = .*'${t}'`).test(readSrc('src/store.js')), `store ${t}`);
+  }
+  step('Tema konsisten di semua lapisan');
+
   console.log('\nSEMUA TES LULUS');
   process.exit(0);
 })().catch((e) => { console.error('GAGAL:', e); console.error('prompts:', prompts.map((p) => p.kind)); process.exit(1); });

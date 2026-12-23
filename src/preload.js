@@ -74,6 +74,12 @@ contextBridge.exposeInMainWorld('api', {
   guacdCheck: () => inv('guacd:check'),
   guacdInfo: () => inv('guacd:info'),
   guacdStart: () => inv('guacd:start'),
+  // rekaman video: ditulis bertahap ke file sementara, lalu disimpan ke lokasi pilihan user
+  recStart: (ext) => inv('rec:start', ext),
+  recWrite: (id, bytes) => inv('rec:write', id, bytes),
+  recStop: (id) => inv('rec:stop', id),
+  recSave: (id, name) => inv('rec:save', id, name),
+  recDrop: (id) => inv('rec:drop', id),
   saveText: (name, content) => inv('file:saveText', name, content),
 
   // serial console & log

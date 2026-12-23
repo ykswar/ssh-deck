@@ -831,6 +831,19 @@
       return { ok: true };
     },
     onGuacData: on('guac:data'), onGuacClosed: on('guac:closed'), onGuacdProgress: on('guacd:progress'),
+    // rekaman video di demo: potongannya ditahan di memori lalu diunduh lewat browser
+    recStart: async (ext) => { const id = `rec${Date.now()}`; st.recs = st.recs || {}; st.recs[id] = { ext, parts: [], size: 0 }; return id; },
+    recWrite: async (id, b) => { const r = st.recs[id]; r.parts.push(b); r.size += b.length; },
+    recStop: async (id) => (st.recs[id] ? { size: st.recs[id].size } : null),
+    recSave: async (id, name) => {
+      const r = st.recs[id];
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(new Blob(r.parts, { type: `video/${r.ext}` }));
+      a.download = name; a.click();
+      setTimeout(() => URL.revokeObjectURL(a.href), 5000);
+      return name;
+    },
+    recDrop: async (id) => { delete st.recs[id]; },
     saveText: async (name) => { await wait(200); return `/Users/demo/Documents/${name}`; },
     serialList: async () => { await wait(150); return SIM_PORTS.map((x) => x.portName); },
     serialPrefer: async () => {},

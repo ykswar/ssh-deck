@@ -8,7 +8,7 @@ const path = require('path');
 const crypto = require('crypto');
 
 const DEFAULT_SETTINGS = {
-  theme: 'system',            // system | dark | light
+  theme: 'system',            // salah satu THEMES
   fontSize: 13,
   fontFamily: process.platform === 'win32'
     ? '"Cascadia Mono", Consolas, "Courier New", monospace'
@@ -28,6 +28,8 @@ const DEFAULT_SETTINGS = {
   rdpHiDpi: true,             // kirim resolusi Retina (lebih tajam, bandwidth lebih besar)
 };
 
+const THEMES = ['system', 'dark', 'light', 'samudra', 'hutan', 'senja', 'fosfor', 'kertas'];
+const LIGHT_THEMES = ['light', 'kertas'];
 const uid = () => crypto.randomUUID();
 // Buang karakter kontrol (CR/LF, ESC, dll.) dari field satu baris.
 const line = (v) => String(v ?? '').replace(/[\x00-\x1f\x7f]/g, '').trim();
@@ -330,7 +332,7 @@ class Store {
     s.guacdPort = Math.min(65535, Math.max(1, Math.round(s.guacdPort) || 4822));
     s.guacdHost = line(s.guacdHost);
     if (!s.guacdHost || !HOST_RE.test(s.guacdHost)) s.guacdHost = DEFAULT_SETTINGS.guacdHost;
-    if (!['system', 'dark', 'light'].includes(s.theme)) s.theme = 'system';
+    if (!THEMES.includes(s.theme)) s.theme = 'system';
     this.save();
     return s;
   }
@@ -414,4 +416,4 @@ class Store {
   }
 }
 
-module.exports = { Store, DEFAULT_SETTINGS };
+module.exports = { Store, DEFAULT_SETTINGS, LIGHT_THEMES };

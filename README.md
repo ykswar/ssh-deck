@@ -44,10 +44,12 @@ Kode sumber yang dibuild ada di repo ini; build rilis dibuat otomatis oleh GitHu
 | Log sesi | Output terminal bisa dicatat ke file (per session atau semua) |
 | Quick connect | `user@host:port`, `ssh user@host -p 2222`, `-i ~/.ssh/key`, `rdp://host` |
 | Serial console | Kabel USB-console ke Palo Alto/Cisco/dll: pilih port, baud rate, data/parity/stop bits, flow control, Kirim Break, opsi Backspace ^H, paste panjang dikirim pelan-pelan supaya tidak hilang karakter, bisa disimpan sebagai session |
-| Rekam console | Tombol rekam di tab SSH/serial: teks output (tanpa kode warna) direkam, lalu di-export ke .txt/.log atau di-copy, opsional timestamp per baris. Ada juga Export layar (seluruh scrollback) |
+| Rekam layar | Tombol rekam di tab SSH, serial, dan Remote Desktop (di dalam tab, Mac). Hasilnya video MP4 (WebM bila encoder H.264 tidak ada). Untuk SSH/serial, teksnya juga bisa di-export ke .txt/.log, opsional timestamp per baris. Rekaman RDP tanpa suara |
+| Beberapa session dalam 1 layar | Bagi layar jadi 2, 4, 6, atau 9 slot, bisa campur SSH, serial, SFTP, dan RDP |
+| Multi-execution | Ketik sekali, terkirim ke semua terminal yang tampil. Tiap terminal bisa dikecualikan, dan paste multi-baris minta konfirmasi |
 | Remote Desktop (RDP) | **Windows:** dibuka di Remote Desktop Connection (mstsc) bawaan, tanpa Docker. **Mac:** desktop Windows tampil **di dalam tab** SSH Deck lewat guacd (Apache Guacamole). Resolusi ikut ukuran tab (tajam di Retina), ⌘C/⌘V → Ctrl+C/Ctrl+V, clipboard teks tersinkron dua arah, Ctrl+Alt+Del, fullscreen, audio, admin session, RD Gateway, NLA/TLS. Sertifikat server diverifikasi gaya SSH (dipercaya saat pertama connect). Per session bisa dipilih buka di Microsoft Windows App sebagai gantinya |
 | Import / Export | Session & group ke JSON (tanpa password) |
-| Tema | Dark, Light, atau ikut sistem |
+| Tema | Dark, Light, Samudra, Hutan, Senja, Fosfor, Kertas, atau ikut sistem |
 
 > Catatan transfer: upload/download memakai protokol **SFTP**. `scp` modern (OpenSSH 9+) juga memakai SFTP di belakangnya, jadi server yang bisa di-scp hampir pasti bisa dipakai di sini.
 
@@ -95,7 +97,9 @@ Port hanya dibuka di `127.0.0.1` (tidak bisa diakses dari jaringan), dan contain
 | ⌘N / ⌘⇧N | Ctrl+Shift+N / – | Session baru / Group baru |
 | ⌘K | Ctrl+Shift+K | Quick connect |
 | ⌘⇧S | Ctrl+Shift+S | Serial console baru |
-| ⌘⇧R | Ctrl+Shift+M | Mulai / stop rekam console |
+| ⌘⇧R | Ctrl+Shift+M | Mulai / stop rekam |
+| ⌘⇧G | Ctrl+Shift+G | Bagi layar / kembali 1 layar |
+| ⌘⇧X | Ctrl+Shift+X | Multi-execution |
 | ⌘⇧E | Ctrl+Shift+E | Export layar ke file |
 | ⌘W | Ctrl+Shift+W | Tutup tab |
 | ⌘D | Ctrl+Shift+D | Duplikat tab |
