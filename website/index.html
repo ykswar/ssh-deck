@@ -18,7 +18,7 @@
   <link rel="icon" type="image/png" href="assets/favicon-64.png">
   <link rel="apple-touch-icon" href="assets/apple-touch-icon.png">
   <link rel="preload" href="assets/fonts/martian-mono.woff2" as="font" type="font/woff2" crossorigin>
-  <link rel="stylesheet" href="assets/site.css?v=4">
+  <link rel="stylesheet" href="assets/site.css?v=5">
 </head>
 <body>
   <a class="skip" href="#main">Langsung ke konten</a>
@@ -47,7 +47,7 @@
         <a class="btn btn-ghost" data-dl="x64" href="https://github.com/ykswar/ssh-deck/releases/latest/download/SSH-Deck-mac-x64.dmg">Mac Intel</a>
         <a class="btn btn-ghost" data-win="x64" href="https://github.com/ykswar/ssh-deck/releases/latest/download/SSH-Deck-win-x64-setup.exe">Windows</a>
       </div>
-      <p class="meta"><span data-version>Versi 1.3.0</span>, macOS 13 ke atas atau Windows 10/11. <a href="demo/index.html">Coba demonya di browser</a> sebelum install.</p>
+      <p class="meta"><span data-version>Versi 1.5.0</span>, macOS 13 ke atas atau Windows 10/11. <a href="demo/index.html">Coba demonya di browser</a> sebelum install.</p>
     </section>
 
     <section class="showcase" aria-label="Tampilan aplikasi">
@@ -68,7 +68,7 @@
       </div>
       <div class="panel" role="tabpanel" id="p-rdp" aria-labelledby="t-rdp" hidden>
         <img src="assets/shot-rdp-1x.webp" srcset="assets/shot-rdp-1x.webp 1x, assets/shot-rdp.webp 2x" width="1280" height="800" alt="Desktop Windows tampil di dalam tab SSH Deck dengan Notepad dan Command Prompt" loading="lazy">
-        <p>Di Mac, desktop Windows tampil di tab sendiri lewat Apache Guacamole. ⌘C dan ⌘V menjadi Ctrl+C dan Ctrl+V. Desktop di gambar ini simulasi dari demo.</p>
+        <p>Desktop Windows tampil di tab sendiri, tanpa Docker atau app tambahan. Di Mac, ⌘C dan ⌘V menjadi Ctrl+C dan Ctrl+V. Desktop di gambar ini simulasi dari demo.</p>
       </div>
       <div class="panel" role="tabpanel" id="p-light" aria-labelledby="t-light" hidden>
         <img src="assets/shot-light-1x.webp" srcset="assets/shot-light-1x.webp 1x, assets/shot-light.webp 2x" width="1280" height="800" alt="SSH Deck tema terang membuka file browser SFTP" loading="lazy">
@@ -85,7 +85,7 @@
           <div><dt>SSH</dt><dd>Password, private key, ssh-agent, dan 2FA keyboard-interactive. Host key diverifikasi saat pertama connect, dan peringatan keras bila berubah.</dd></div>
           <div><dt>SFTP</dt><dd>Upload dan download file maupun folder, drag &amp; drop dari Finder atau Explorer, rename, chmod, dan pindahkan terminal ke folder yang sedang dibuka.</dd></div>
           <div><dt>Serial console</dt><dd>Atur baud rate, parity, stop bit, flow control, dan kirim Break. Paste konfigurasi panjang dikirim pelan supaya tidak ada karakter yang hilang.</dd></div>
-          <div><dt>Remote Desktop</dt><dd>Di Mac, RDP tampil di dalam tab dengan resolusi yang mengikuti jendela, atau dibuka di Microsoft Windows App. Di Windows, session dibuka di Remote Desktop Connection bawaan, tanpa Docker.</dd></div>
+          <div><dt>Remote Desktop</dt><dd>RDP tampil di dalam tab dengan resolusi yang mengikuti jendela, tanpa Docker. Per session bisa dibuka di Microsoft Windows App (Mac) atau Remote Desktop Connection (Windows).</dd></div>
         </dl>
       </div>
 
@@ -95,7 +95,7 @@
           <div><dt>Session &amp; group</dt><dd>Simpan session, kelompokkan per pelanggan atau lokasi, beri warna, dan cari dengan cepat.</dd></div>
           <div><dt>Quick connect</dt><dd>Ketik <code>user@host:port</code>, perintah <code>ssh</code> lengkap dengan opsinya, atau <code>rdp://host</code>.</dd></div>
           <div><dt>History</dt><dd>Riwayat koneksi dengan waktu, durasi, dan pesan error. Dobel-klik untuk membuka lagi.</dd></div>
-          <div><dt>Rekam layar</dt><dd>Rekam terminal jadi video atau teks untuk laporan pekerjaan. Di Mac, Remote Desktop di dalam tab juga bisa direkam.</dd></div>
+          <div><dt>Rekam layar</dt><dd>Rekam terminal jadi video atau teks untuk laporan pekerjaan. Remote Desktop di dalam tab juga bisa direkam jadi video.</dd></div>
           <div><dt>Multi-execution</dt><dd>Tampilkan sampai 9 session dalam satu layar, lalu ketik sekali ke semua terminal.</dd></div>
         </dl>
       </div>
@@ -133,11 +133,6 @@
           <div class="code"><code>xattr -cr "/Applications/SSH Deck.app"</code><button class="copy" type="button" data-copy='xattr -cr "/Applications/SSH Deck.app"'>Salin</button></div>
           <p class="note">Atau buka app sekali, lalu masuk ke System Settings, Privacy &amp; Security, dan klik Open Anyway.</p>
         </li>
-        <li>
-          <h3>Opsional: Remote Desktop di dalam tab</h3>
-          <p>Pasang Docker Desktop atau OrbStack, lalu klik <strong>Jalankan guacd otomatis</strong> saat pertama membuka session RDP. Atau jalankan sendiri:</p>
-          <div class="code"><code>docker run -d --name sshdeck-guacd --restart unless-stopped -p 127.0.0.1:4822:4822 guacamole/guacd:1.6.0</code><button class="copy" type="button" data-copy="docker run -d --name sshdeck-guacd --restart unless-stopped -p 127.0.0.1:4822:4822 guacamole/guacd:1.6.0">Salin</button></div>
-        </li>
       </ol>
       <h3 class="os" id="install-windows">Windows</h3>
       <ol class="steps">
@@ -155,7 +150,7 @@
         </li>
         <li>
           <h3>Pasang dan buka</h3>
-          <p>Ikuti installer, tidak perlu hak administrator. Remote Desktop langsung bisa dipakai tanpa Docker.</p>
+          <p>Ikuti installer, tidak perlu hak administrator. Remote Desktop langsung bisa dipakai.</p>
         </li>
       </ol>
     </section>
@@ -170,7 +165,7 @@
 
     <section class="oss">
       <h2>Open source, lisensi MIT</h2>
-      <p>Kode lengkapnya ada di GitHub. Laporkan bug lewat issue, kirim perbaikan lewat pull request. Dibangun dengan Electron, xterm.js, ssh2, dan Apache Guacamole.</p>
+      <p>Kode lengkapnya ada di GitHub. Laporkan bug lewat issue, kirim perbaikan lewat pull request. Dibangun dengan Electron, xterm.js, ssh2, IronRDP, dan Apache Guacamole.</p>
       <ul class="links">
         <li><a href="https://github.com/ykswar/ssh-deck">Lihat kode di GitHub</a></li>
         <li><a href="https://github.com/ykswar/ssh-deck/releases">Catatan rilis</a></li>
@@ -186,11 +181,11 @@
       </details>
       <details>
         <summary>Apakah Docker wajib?</summary>
-        <p>Tidak. Di Windows, Docker tidak dipakai sama sekali. Di Mac, Docker hanya dibutuhkan untuk Remote Desktop di dalam tab. SSH, SFTP, dan serial console berjalan tanpa Docker, dan session RDP di Mac tetap bisa dibuka di Microsoft Windows App.</p>
+        <p>Tidak. SSH, SFTP, serial console, dan Remote Desktop di dalam tab semuanya jalan tanpa Docker. Di Mac, Docker hanya dipakai kalau kamu memilih mesin cadangan Guacamole, atau untuk RD Gateway, admin session, dan RDP lama tanpa TLS di dalam tab.</p>
       </details>
       <details>
         <summary>Apa bedanya versi Mac dan Windows?</summary>
-        <p>Fitur dan tampilannya sama, kecuali dua hal. Remote Desktop di Windows terbuka di Remote Desktop Connection, bukan di dalam tab. Shortcut di Windows memakai Ctrl+Shift supaya tidak bentrok dengan tombol Ctrl di terminal. Versi Linux belum ada.</p>
+        <p>Fitur dan tampilannya sama. Bedanya, shortcut di Windows memakai Ctrl+Shift supaya tidak bentrok dengan tombol Ctrl di terminal, dan mesin cadangan RDP (Guacamole) hanya ada di Mac. Versi Linux belum ada.</p>
       </details>
       <details>
         <summary>Di mana data saya disimpan?</summary>
@@ -203,6 +198,6 @@
     <p>SSH Deck dibuat oleh Yoga Koswara. Lisensi MIT.</p>
   </footer>
 
-  <script src="assets/site.js?v=4" defer></script>
+  <script src="assets/site.js?v=5" defer></script>
 </body>
 </html>

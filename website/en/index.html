@@ -18,7 +18,7 @@
   <link rel="icon" type="image/png" href="/assets/favicon-64.png">
   <link rel="apple-touch-icon" href="/assets/apple-touch-icon.png">
   <link rel="preload" href="/assets/fonts/martian-mono.woff2" as="font" type="font/woff2" crossorigin>
-  <link rel="stylesheet" href="/assets/site.css?v=4">
+  <link rel="stylesheet" href="/assets/site.css?v=5">
 </head>
 <body>
   <a class="skip" href="#main">Skip to content</a>
@@ -48,7 +48,7 @@
         <a class="btn btn-ghost" data-dl="x64" href="https://github.com/ykswar/ssh-deck/releases/latest/download/SSH-Deck-mac-x64.dmg">Intel Mac</a>
         <a class="btn btn-ghost" data-win="x64" href="https://github.com/ykswar/ssh-deck/releases/latest/download/SSH-Deck-win-x64-setup.exe">Windows</a>
       </div>
-      <p class="meta"><span data-version>Version 1.3.0</span>, macOS 13 or later, or Windows 10/11. <a href="/demo">Try the demo in your browser</a> before installing.</p>
+      <p class="meta"><span data-version>Version 1.5.0</span>, macOS 13 or later, or Windows 10/11. <a href="/demo">Try the demo in your browser</a> before installing.</p>
     </section>
 
     <section class="showcase" aria-label="App screens">
@@ -69,7 +69,7 @@
       </div>
       <div class="panel" role="tabpanel" id="p-rdp" aria-labelledby="t-rdp" hidden>
         <img src="/assets/shot-rdp-1x.webp" srcset="/assets/shot-rdp-1x.webp 1x, /assets/shot-rdp.webp 2x" width="1280" height="800" alt="A Windows desktop inside an SSH Deck tab with Notepad and Command Prompt" loading="lazy">
-        <p>On a Mac, a Windows desktop opens in its own tab through Apache Guacamole. ⌘C and ⌘V become Ctrl+C and Ctrl+V. The desktop in this picture is simulated by the demo.</p>
+        <p>A Windows desktop opens in its own tab, with no Docker or extra app. On a Mac, ⌘C and ⌘V become Ctrl+C and Ctrl+V. The desktop in this picture is simulated by the demo.</p>
       </div>
       <div class="panel" role="tabpanel" id="p-light" aria-labelledby="t-light" hidden>
         <img src="/assets/shot-light-1x.webp" srcset="/assets/shot-light-1x.webp 1x, /assets/shot-light.webp 2x" width="1280" height="800" alt="SSH Deck in the light theme showing the SFTP file browser" loading="lazy">
@@ -86,7 +86,7 @@
           <div><dt>SSH</dt><dd>Password, private key, ssh-agent, and keyboard-interactive 2FA. Host keys are verified on first connect, with a loud warning if they change.</dd></div>
           <div><dt>SFTP</dt><dd>Upload and download files and folders, drag &amp; drop from Finder or Explorer, rename, chmod, and move the terminal to the folder you’re browsing.</dd></div>
           <div><dt>Serial console</dt><dd>Set baud rate, parity, stop bits, and flow control, and send Break. Long config pastes are sent slowly so no characters get dropped.</dd></div>
-          <div><dt>Remote Desktop</dt><dd>On a Mac, RDP runs inside a tab that follows the window size, or opens in Microsoft Windows App. On Windows, sessions open in the built-in Remote Desktop Connection, with no Docker.</dd></div>
+          <div><dt>Remote Desktop</dt><dd>RDP runs inside a tab that follows the window size, with no Docker. Any session can open in Microsoft Windows App (Mac) or Remote Desktop Connection (Windows) instead.</dd></div>
         </dl>
       </div>
 
@@ -96,7 +96,7 @@
           <div><dt>Sessions &amp; groups</dt><dd>Save sessions, group them by customer or site, color-code them, and find them fast.</dd></div>
           <div><dt>Quick connect</dt><dd>Type <code>user@host:port</code>, a full <code>ssh</code> command with its options, or <code>rdp://host</code>.</dd></div>
           <div><dt>History</dt><dd>Connection history with time, duration, and error messages. Double-click to reconnect.</dd></div>
-          <div><dt>Screen recording</dt><dd>Record a terminal as video or text for your work reports. On a Mac, Remote Desktop inside a tab can be recorded too.</dd></div>
+          <div><dt>Screen recording</dt><dd>Record a terminal as video or text for your work reports. Remote Desktop inside a tab can be recorded as video too.</dd></div>
           <div><dt>Multi-execution</dt><dd>Show up to 9 sessions on one screen, then type once into every terminal.</dd></div>
         </dl>
       </div>
@@ -134,11 +134,6 @@
           <div class="code"><code>xattr -cr "/Applications/SSH Deck.app"</code><button class="copy" type="button" data-copy='xattr -cr "/Applications/SSH Deck.app"'>Copy</button></div>
           <p class="note">Or open the app once, then go to System Settings, Privacy &amp; Security, and click Open Anyway.</p>
         </li>
-        <li>
-          <h3>Optional: Remote Desktop inside a tab</h3>
-          <p>Install Docker Desktop or OrbStack, then click <strong>Jalankan guacd otomatis</strong> (start guacd automatically) the first time you open an RDP session. Or run it yourself:</p>
-          <div class="code"><code>docker run -d --name sshdeck-guacd --restart unless-stopped -p 127.0.0.1:4822:4822 guacamole/guacd:1.6.0</code><button class="copy" type="button" data-copy="docker run -d --name sshdeck-guacd --restart unless-stopped -p 127.0.0.1:4822:4822 guacamole/guacd:1.6.0">Copy</button></div>
-        </li>
       </ol>
       <h3 class="os" id="install-windows">Windows</h3>
       <ol class="steps">
@@ -156,7 +151,7 @@
         </li>
         <li>
           <h3>Install and open</h3>
-          <p>Follow the installer; no administrator rights needed. Remote Desktop works right away without Docker.</p>
+          <p>Follow the installer; no administrator rights needed. Remote Desktop works right away.</p>
         </li>
       </ol>
     </section>
@@ -171,7 +166,7 @@
 
     <section class="oss">
       <h2>Open source, MIT license</h2>
-      <p>The full source is on GitHub. Report bugs in issues and send fixes as pull requests. Built with Electron, xterm.js, ssh2, and Apache Guacamole.</p>
+      <p>The full source is on GitHub. Report bugs in issues and send fixes as pull requests. Built with Electron, xterm.js, ssh2, IronRDP, and Apache Guacamole.</p>
       <ul class="links">
         <li><a href="https://github.com/ykswar/ssh-deck">View the code on GitHub</a></li>
         <li><a href="https://github.com/ykswar/ssh-deck/releases">Release notes</a></li>
@@ -187,11 +182,11 @@
       </details>
       <details>
         <summary>Do I need Docker?</summary>
-        <p>No. On Windows, Docker isn’t used at all. On a Mac, it’s only needed for Remote Desktop inside a tab. SSH, SFTP, and the serial console work without it, and RDP sessions on a Mac can still open in Microsoft Windows App.</p>
+        <p>No. SSH, SFTP, the serial console, and Remote Desktop inside a tab all work without Docker. On a Mac, it’s only used if you pick the Guacamole fallback engine, or for RD Gateway, admin sessions, and old RDP without TLS inside a tab.</p>
       </details>
       <details>
         <summary>How do the Mac and Windows versions differ?</summary>
-        <p>Features and layout are the same, with two exceptions. Remote Desktop on Windows opens in Remote Desktop Connection rather than inside a tab. Windows shortcuts use Ctrl+Shift so they don’t clash with Ctrl keys in the terminal. There’s no Linux version yet.</p>
+        <p>Features and layout are the same. The differences: Windows shortcuts use Ctrl+Shift so they don’t clash with Ctrl keys in the terminal, and the fallback RDP engine (Guacamole) is Mac only. There’s no Linux version yet.</p>
       </details>
       <details>
         <summary>Is the app available in English?</summary>
@@ -208,6 +203,6 @@
     <p>SSH Deck is made by Yoga Koswara. MIT license.</p>
   </footer>
 
-  <script src="/assets/site.js?v=4" defer></script>
+  <script src="/assets/site.js?v=5" defer></script>
 </body>
 </html>
