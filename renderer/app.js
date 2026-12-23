@@ -1365,7 +1365,7 @@
         tab.term ? { label: 'Export layar ke file…', icon: 'fileText', fn: () => exportScreen(tab) } : null,
         tab.kind === 'rdp' ? { label: `Buka di ${RDP_APP()}`, icon: 'external', fn: () => launchRdp(tab.target, tab.title) } : null,
         { label: 'Reconnect', icon: 'refresh', fn: () => reconnect(tab) },
-        { label: 'Putuskan', icon: 'power', fn: () => disconnectTab(tab), disabled: tab.status !== 'connected' },
+        { label: 'Putuskan (tab tetap terbuka)', icon: 'power', fn: () => disconnectTab(tab), disabled: tab.status !== 'connected' },
         'sep',
         { label: 'Tutup tab', icon: 'x', fn: () => closeTab(tab) },
         { label: 'Tutup tab lain', icon: 'x', fn: () => S.tabs.filter((t) => t !== tab).forEach((t) => closeTab(t, true)), disabled: S.tabs.length < 2 },
@@ -1435,7 +1435,8 @@
       openSessionDialog(null, { host: q.host, port: q.port, username: q.username, authType: q.keyPath ? 'key' : 'password', keyPath: q.keyPath });
     });
     btn('re', 'refresh', withKey('Reconnect', 'reconnect'), () => reconnect(tab));
-    tab.discBtn = btn('disc', 'power', 'Putuskan koneksi', () => disconnectTab(tab));
+    // Tombol power: putuskan sekaligus tutup tab, tanpa konfirmasi (rekaman yang belum disimpan tetap ditanyakan).
+    btn('disc', 'power', 'Putuskan & tutup', () => closeTab(tab, true));
 
     // terminal
     if (opts.kind === 'ssh' || opts.kind === 'serial') setupTerminal(tab);
@@ -1780,7 +1781,6 @@
     const m = $('.vt-msg', tab.view);
     m.textContent = status === 'connected' ? '' : msg;
     m.classList.toggle('err', status === 'failed' || status === 'auth-failed');
-    if (tab.discBtn) tab.discBtn.disabled = status !== 'connected';
 
     // pesan di terminal
     if (tab.term && status !== prev) {

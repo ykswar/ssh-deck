@@ -1,5 +1,10 @@
 # Changelog
 
+## v1.5.1
+
+- Tombol power di toolbar sekarang memutuskan koneksi dan langsung menutup tab. Untuk memutuskan tanpa menutup tab, klik kanan tab lalu pilih "Putuskan (tab tetap terbuka)".
+- Logo SSH Deck pindah ke ujung kanan title bar.
+
 ## v1.5.0
 
 ### Remote Desktop
