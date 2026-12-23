@@ -22,6 +22,7 @@ const DEFAULT_SETTINGS = {
   historyLimit: 500,
   sidebarWidth: 270,
   sftpPanelDefault: true,
+  rdpEngine: 'iron',          // RDP di dalam tab: iron (tanpa Docker) | guac (guacd di Docker)
   guacdHost: '127.0.0.1',     // guacd (Apache Guacamole) untuk RDP di dalam app
   guacdPort: 4822,
   guacdDocker: true,          // guacd jalan di Docker: target localhost → host.docker.internal
@@ -330,6 +331,7 @@ class Store {
     s.keepaliveSec = Math.min(600, Math.max(0, s.keepaliveSec));
     s.historyLimit = Math.min(5000, Math.max(10, s.historyLimit));
     s.guacdPort = Math.min(65535, Math.max(1, Math.round(s.guacdPort) || 4822));
+    if (!['iron', 'guac'].includes(s.rdpEngine)) s.rdpEngine = 'iron';
     s.guacdHost = line(s.guacdHost);
     if (!s.guacdHost || !HOST_RE.test(s.guacdHost)) s.guacdHost = DEFAULT_SETTINGS.guacdHost;
     if (!THEMES.includes(s.theme)) s.theme = 'system';

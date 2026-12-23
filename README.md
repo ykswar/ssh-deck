@@ -44,10 +44,10 @@ Kode sumber yang dibuild ada di repo ini; build rilis dibuat otomatis oleh GitHu
 | Log sesi | Output terminal bisa dicatat ke file (per session atau semua) |
 | Quick connect | `user@host:port`, `ssh user@host -p 2222`, `-i ~/.ssh/key`, `rdp://host` |
 | Serial console | Kabel USB-console ke Palo Alto/Cisco/dll: pilih port, baud rate, data/parity/stop bits, flow control, Kirim Break, opsi Backspace ^H, paste panjang dikirim pelan-pelan supaya tidak hilang karakter, bisa disimpan sebagai session |
-| Rekam layar | Tombol rekam di tab SSH, serial, dan Remote Desktop (di dalam tab, Mac). Hasilnya video MP4 (WebM bila encoder H.264 tidak ada). Untuk SSH/serial, teksnya juga bisa di-export ke .txt/.log, opsional timestamp per baris. Rekaman RDP tanpa suara |
+| Rekam layar | Tombol rekam di tab SSH, serial, dan Remote Desktop (di dalam tab). Hasilnya video MP4 (WebM bila encoder H.264 tidak ada). Untuk SSH/serial, teksnya juga bisa di-export ke .txt/.log, opsional timestamp per baris. Rekaman RDP tanpa suara |
 | Beberapa session dalam 1 layar | Bagi layar jadi 2, 4, 6, atau 9 slot, bisa campur SSH, serial, SFTP, dan RDP |
 | Multi-execution | Ketik sekali, terkirim ke semua terminal yang tampil. Tiap terminal bisa dikecualikan, dan paste multi-baris minta konfirmasi |
-| Remote Desktop (RDP) | **Windows:** dibuka di Remote Desktop Connection (mstsc) bawaan, tanpa Docker. **Mac:** desktop Windows tampil **di dalam tab** SSH Deck lewat guacd (Apache Guacamole). Resolusi ikut ukuran tab (tajam di Retina), ⌘C/⌘V → Ctrl+C/Ctrl+V, clipboard teks tersinkron dua arah, Ctrl+Alt+Del, fullscreen, audio, admin session, RD Gateway, NLA/TLS. Sertifikat server diverifikasi gaya SSH (dipercaya saat pertama connect). Per session bisa dipilih buka di Microsoft Windows App sebagai gantinya |
+| Remote Desktop (RDP) | Desktop Windows di dalam tab, tanpa Docker (IronRDP): NLA, clipboard teks dua arah, suara, resolusi mengikuti tab. Per session bisa dibuka di Microsoft Windows App (Mac) atau Remote Desktop Connection (Windows) |
 | Import / Export | Session & group ke JSON (tanpa password) |
 | Tema | Dark, Light, Samudra, Hutan, Senja, Fosfor, Kertas, atau ikut sistem |
 
@@ -75,9 +75,12 @@ npm run dist:win:all  # Windows x64 + ARM64
 
 Hasil Mac: `dist/SSH-Deck-mac-<arch>.dmg` dan `.zip`. App ditandatangani ad-hoc (`codesign --sign -`) setelah Electron fuses dipasang, jadi tetap perlu langkah `xattr -cr` di atas.
 
-## Remote Desktop di dalam tab — khusus Mac (sekali setup)
+## Guacamole (opsional, khusus Mac)
 
-RDP di dalam tab butuh **guacd** (Apache Guacamole) yang jalan di Mac lewat Docker Desktop atau OrbStack. Paling gampang: buka session RDP, lalu klik **Jalankan guacd otomatis** di panel yang muncul. Atau jalankan sendiri di Terminal:
+RDP di dalam tab memakai IronRDP dan tidak butuh setup. Guacamole hanya cadangan (Settings → Mesin RDP di dalam tab), dan otomatis dipakai untuk RD Gateway, admin session, atau RDP standar tanpa TLS.
+
+
+Guacamole butuh **guacd** (Apache Guacamole) yang jalan di Mac lewat Docker Desktop atau OrbStack. Paling gampang: buka session RDP, lalu klik **Jalankan guacd otomatis** di panel yang muncul. Atau jalankan sendiri di Terminal:
 
 ```bash
 docker run -d --name sshdeck-guacd --restart unless-stopped -p 127.0.0.1:4822:4822 guacamole/guacd:1.6.0

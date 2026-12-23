@@ -1,5 +1,13 @@
 # Changelog
 
+## v1.5.0
+
+- **Remote Desktop di dalam tab tanpa Docker**, di Mac dan Windows. Memakai IronRDP yang sudah ada di dalam app: login NLA, clipboard teks dua arah, suara, resolusi mengikuti tab, layar terbagi, dan rekam video.
+- Di Windows, RDP sekarang terbuka di dalam tab. Remote Desktop Connection (mstsc) tetap bisa dipilih per session.
+- Di Mac, Guacamole (Docker) masih ada sebagai cadangan: Settings → Mesin RDP di dalam tab.
+- Sertifikat server RDP diingat saat koneksi pertama. Bila berubah, app bertanya dulu.
+- Belum didukung mesin baru: RD Gateway, admin session, dan RDP standar tanpa TLS. Session seperti itu otomatis memakai Guacamole (Mac) atau mstsc (Windows).
+
 ## v1.4.0
 
 - **5 tema baru:** Samudra, Hutan, Senja, Fosfor, dan Kertas. Ganti dari ikon palet di title bar atau Settings; warna terminal ikut berubah.

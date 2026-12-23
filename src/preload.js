@@ -71,6 +71,12 @@ contextBridge.exposeInMainWorld('api', {
   guacSend: (connId, data) => ipcRenderer.send('guac:send', connId, data),
   guacClose: (connId) => inv('guac:close', connId),
   guacReport: (connId, status, msg) => inv('guac:report', connId, status, msg),
+  // IronRDP (RDP tanpa Docker)
+  ironWasm: () => inv('iron:wasm'),
+  ironOpen: (connId, target, opts) => inv('iron:open', connId, target, opts),
+  ironSend: (connId, bytes) => ipcRenderer.send('iron:send', connId, bytes),
+  onIronData: (fn) => on('iron:data', fn),
+  onIronClosed: (fn) => on('iron:closed', fn),
   guacdCheck: () => inv('guacd:check'),
   guacdInfo: () => inv('guacd:info'),
   guacdStart: () => inv('guacd:start'),

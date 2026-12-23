@@ -38,6 +38,8 @@ html = html
   .replace('<script src="../node_modules/@xterm/addon-web-links/lib/addon-web-links.js"></script>', () => `<script>\n${js(read('node_modules/@xterm/addon-web-links/lib/addon-web-links.js'))}\n</script>`)
   .replace('<script src="vendor/guacamole-common.js"></script>', () => `<script>\n${js(read('renderer/vendor/guacamole-common.js'))}\n</script>`)
   .replace('<script src="icons.js"></script>', () => `<script>\n${js(read('renderer/icons.js'))}\n</script>\n<script>\n${js(read('preview/sim-api.js'))}\n</script>`)
+  // Demo memakai simulasi desktop, jadi IronRDP (WASM) tidak disertakan
+  .replace('<script src="ironrdp.js"></script>', '').replace('<script src="vendor/ironrdp.js"></script>', '')
   .replace('<script src="recorder.js"></script>', () => `<script>\n${js(read('renderer/recorder.js'))}\n</script>`)
   .replace('<script src="app.js"></script>', () => `<script>\n${js(appJs)}\n</script>`);
 

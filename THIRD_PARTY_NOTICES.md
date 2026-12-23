@@ -19,3 +19,9 @@ Salinan di `renderer/vendor/guacamole-common.js` dibuat dari `dist/cjs/guacamole
 2. Perbaikan di `Guacamole.Display.drawStream`: `VideoFrame` hasil `ImageDecoder` ditutup (`close()`) setelah digambar, dan decode yang gagal tetap membuka antrean gambar (sebelumnya memori GPU bocor dan layar bisa membeku).
 
 Apache Guacamole, Guacamole, the Guacamole logo, Apache, and the Apache feather logo are trademarks of The Apache Software Foundation. Microsoft, Windows and Remote Desktop are trademarks of Microsoft. macOS is a trademark of Apple Inc. SSH Deck tidak berafiliasi dengan pihak-pihak tersebut maupun dengan MobaXterm.
+
+## IronRDP
+
+`@devolutions/iron-remote-desktop-rdp` 0.9.0, © Devolutions Inc. dan kontributor, lisensi MIT atau Apache-2.0. https://github.com/Devolutions/IronRDP
+
+`renderer/vendor/ironrdp.js` dan `ironrdp.wasm` dibuat saat build oleh `tools/vendor-iron.js` dari paket npm itu, dengan perubahan: WASM dipisah dari JavaScript, format module diganti script biasa, dan `WebSocket` diganti soket IPC internal.
