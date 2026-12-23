@@ -38,7 +38,7 @@ jobs:
           fi
           echo "tag=$TAG" >> "$GITHUB_OUTPUT"
       - name: Syntax check
-        run: for f in src/*.js renderer/app.js renderer/icons.js tools/*.js; do node --check "$f"; done
+        run: for f in src/*.js renderer/*.js tools/*.js; do node --check "$f"; done
 
   mac:
     needs: check

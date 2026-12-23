@@ -1,11 +1,12 @@
 'use strict';
 const path = require('path');
+const crypto = require('crypto');
 const fs = require('fs');
 const os = require('os');
 const {
   app, BrowserWindow, ipcMain, dialog, Menu, shell, safeStorage, nativeTheme, clipboard,
 } = require('electron');
-const { Store } = require('./store');
+const { Store, LIGHT_THEMES } = require('./store');
 const { SshManager, stamp, ANSI_RE, localName } = require('./sshManager');
 const { GuacManager, startGuacdDocker, dockerCommand, findDocker } = require('./guacManager');
 
@@ -167,7 +168,8 @@ function prompt(req) {
 }
 
 function applyTheme() {
-  nativeTheme.themeSource = store.data.settings.theme || 'system';
+  const t = store.data.settings.theme || 'system';
+  nativeTheme.themeSource = t === 'system' ? 'system' : LIGHT_THEMES.includes(t) ? 'light' : 'dark';
 }
 
 // Mac: tombol jendela bawaan di kiri. Windows: title bar sendiri + tombol jendela Windows (overlay) di kanan.
@@ -178,6 +180,23 @@ function chromeOptions() {
   if (uiMac) return { titleBarStyle: 'hiddenInset', trafficLightPosition: { x: 14, y: 14 } };
   if (uiWin) return { titleBarStyle: 'hidden', titleBarOverlay: overlayColors(nativeTheme.shouldUseDarkColors) };
   return {};
+}
+
+// ---- rekaman video: potongan dari renderer ditulis ke file sementara di userData/recordings
+const recs = new Map(); // id → {file, fd, ext, size}
+const recDir = () => path.join(app.getPath('userData'), 'recordings');
+function recClose(r) { if (r.fd != null) { try { fs.closeSync(r.fd); } catch { /* ignore */ } r.fd = null; } }
+function recDrop(id) {
+  const r = recs.get(id);
+  if (!r) return;
+  recClose(r);
+  recs.delete(id);
+  try { fs.unlinkSync(r.file); } catch { /* ignore */ }
+  recThrottle();
+}
+// Saat merekam, timer renderer tidak boleh diperlambat walau jendela tertutup app lain.
+function recThrottle() {
+  if (win && !win.isDestroyed()) win.webContents.setBackgroundThrottling(![...recs.values()].some((r) => r.fd != null));
 }
 
 function createWindow() {
@@ -211,6 +230,17 @@ function createWindow() {
   win.webContents.on('will-navigate', (e) => e.preventDefault());
 
   win.on('close', (e) => {
+    if (recs.size > 0) {
+      const r = dialog.showMessageBoxSync(win, {
+        type: 'warning',
+        buttons: ['Buang rekaman & tutup', 'Batal'],
+        defaultId: 1,
+        cancelId: 1,
+        message: `Ada ${recs.size} rekaman yang belum disimpan.`,
+        detail: 'Rekaman akan hilang bila app ditutup sekarang.',
+      });
+      if (r === 1) { e.preventDefault(); return; }
+    }
     const n = ssh.activeCount() + guac.activeCount();
     if (n > 0 && store.data.settings.confirmClose) {
       const r = dialog.showMessageBoxSync(win, {
@@ -224,6 +254,7 @@ function createWindow() {
     }
     ssh.disconnectAll();
     guac.closeAll();
+    for (const id of [...recs.keys()]) recDrop(id);
   });
   win.on('closed', () => { win = null; });
 }
@@ -258,7 +289,7 @@ function buildMenu() {
         { label: 'Duplikat Tab', accelerator: K('Cmd+D', 'Ctrl+Shift+D'), click: m('duplicateTab') },
         { label: 'Reconnect', accelerator: K('Cmd+R', 'Ctrl+Shift+R'), click: m('reconnect') },
         { label: 'Toggle Panel SFTP', accelerator: K('Cmd+B', 'Ctrl+Shift+B'), click: m('toggleSftp') },
-        { label: 'Mulai / Stop Rekam Console', accelerator: K('Cmd+Shift+R', 'Ctrl+Shift+M'), click: m('toggleRecord') },
+        { label: 'Mulai / Stop Rekam', accelerator: K('Cmd+Shift+R', 'Ctrl+Shift+M'), click: m('toggleRecord') },
         { label: 'Export Layar ke File…', accelerator: K('Cmd+Shift+E', 'Ctrl+Shift+E'), click: m('exportScreen') },
         { label: 'Tutup Tab', accelerator: K('Cmd+W', 'Ctrl+Shift+W'), click: m('closeTab') },
         { type: 'separator' },
@@ -286,6 +317,16 @@ function buildMenu() {
     {
       label: 'View',
       submenu: [
+        { label: 'Bagi Layar', submenu: [
+          { label: 'Bagi / Kembali 1 Layar', accelerator: K('Cmd+Shift+G', 'Ctrl+Shift+G'), click: m('toggleSplit') },
+          { type: 'separator' },
+          ...[['c2', '2 Kolom'], ['r2', '2 Baris'], ['g4', '4 Session (2×2)'], ['g6', '6 Session (3×2)'], ['g9', '9 Session (3×3)']]
+            .map(([id, label]) => ({ label, click: m(`split:${id}`) })),
+        ] },
+        { label: 'Multi-execution (ketik ke semua)', accelerator: K('Cmd+Shift+X', 'Ctrl+Shift+X'), click: m('toggleMulti') },
+        { type: 'separator' },
+        { label: 'Tema', submenu: [['system', 'System'], ['dark', 'Dark'], ['light', 'Light'], ['samudra', 'Samudra'], ['hutan', 'Hutan'], ['senja', 'Senja'], ['fosfor', 'Fosfor'], ['kertas', 'Kertas']]
+          .map(([id, label]) => ({ label, click: m(`theme:${id}`) })) },
         { label: 'Toggle Dark / Light', accelerator: K('Cmd+Shift+L', null), click: m('toggleTheme') },
         { label: 'Perbesar Font', accelerator: 'CmdOrCtrl+=', click: m('fontUp') },
         { label: 'Perkecil Font', accelerator: 'CmdOrCtrl+-', click: m('fontDown') },
@@ -530,6 +571,45 @@ function registerIpc() {
     return starting;
   });
 
+  // --- rekaman video
+  h('rec:start', (ext) => {
+    if (!['mp4', 'webm'].includes(ext)) throw new Error('Format video tidak dikenal');
+    fs.mkdirSync(recDir(), { recursive: true, mode: 0o700 });
+    const id = crypto.randomUUID();
+    const file = path.join(recDir(), `${id}.${ext}`);
+    recs.set(id, { file, ext, size: 0, fd: fs.openSync(file, 'wx', 0o600) });
+    recThrottle();
+    return id;
+  });
+  h('rec:write', async (id, bytes) => {
+    const r = recs.get(id);
+    if (!r || r.fd == null) throw new Error('rekaman sudah ditutup');
+    const buf = Buffer.from(bytes);
+    for (let off = 0; off < buf.length;) off += fs.writeSync(r.fd, buf, off, buf.length - off);
+    r.size += buf.length;
+  });
+  h('rec:stop', (id) => {
+    const r = recs.get(id);
+    if (!r) return null;
+    recClose(r);
+    recThrottle();
+    return { size: r.size };
+  });
+  h('rec:save', async (id, defaultName) => {
+    const r = recs.get(id);
+    if (!r) throw new Error('Rekaman tidak ditemukan');
+    const base = localName(path.basename(String(defaultName || ''))).replace(/\.(mp4|webm)$/i, '') || 'rekaman';
+    const d = await dialog.showSaveDialog(win, {
+      title: 'Simpan rekaman video',
+      defaultPath: path.join(app.getPath('documents'), `${base}.${r.ext}`),
+      filters: [{ name: 'Video', extensions: [r.ext] }],
+    });
+    if (d.canceled || !d.filePath) return null;
+    await fs.promises.copyFile(r.file, d.filePath);
+    return d.filePath;
+  });
+  h('rec:drop', (id) => recDrop(id));
+
   // --- simpan teks (rekaman / export console)
   h('file:saveText', async (defaultName, content) => {
     const r = await dialog.showSaveDialog(win, {
@@ -580,6 +660,13 @@ app.whenReady().then(async () => {
   guac = new GuacManager({ emit: send, prompt, store });
   applyTheme();
   registerIpc();
+  // Sisa rekaman dari app yang berhenti mendadak. Hanya yang > 1 hari, karena bisa jadi milik jendela app lain.
+  try {
+    for (const f of fs.readdirSync(recDir())) {
+      const p = path.join(recDir(), f);
+      if (Date.now() - fs.statSync(p).mtimeMs > 864e5) fs.unlinkSync(p);
+    }
+  } catch { /* belum ada folder */ }
   buildMenu();
   createWindow();
   if (SMOKE) runSmokeTest();
@@ -623,11 +710,25 @@ function runSmokeTest() {
       let encRoundtrip = false;
       if (enc) encRoundtrip = (await store.cipher.decrypt(await store.cipher.encrypt('uji-✓'))) === 'uji-✓';
       const winInfo = isWin ? { mstsc: fs.existsSync(MSTSC()), comPorts: await listWindowsComPorts() } : {};
+      const video = await win.webContents.executeJavaScript(`(async () => {
+        const R = window.SshDeckRecorder;
+        const term = new Terminal({ cols: 80, rows: 24, theme: { background: '#000', foreground: '#fff', cursor: '#fff' } });
+        const box = document.createElement('div'); document.body.append(box); term.open(box);
+        const p = R.terminalPainter(term);
+        let err = '';
+        const rec = new R.VideoRecorder({ paint: p.paint, ...R.terminalSize(term), fps: 8, bitrate: 1e6, onError: (m) => { err = m; } });
+        await rec.start();
+        for (let i = 0; i < 12; i++) { term.write('baris ' + i + '\\r\\n'); await new Promise((r) => setTimeout(r, 200)); }
+        const out = await rec.stop();
+        p.dispose(); term.dispose(); box.remove();
+        if (out) await api.recDrop(out.id);
+        return { ext: out && out.ext, bytes: out && out.bytes, err };
+      })()`);
       const sshCheck = await smokeSsh();
       clearTimeout(killer);
-      const ok = ready && ui.titlebar && ui.xterm && ui.guacamole && errors.length === 0 && sshCheck === 'ok'
+      const ok = ready && ui.titlebar && ui.xterm && ui.guacamole && errors.length === 0 && sshCheck === 'ok' && video.bytes > 1000 && !video.err
         && (!enc || encRoundtrip) && (!isWin || (enc && winInfo.mstsc));
-      finish(ok, { ready, ui, encryption: enc, encRoundtrip, ...winInfo, ssh: sshCheck });
+      finish(ok, { ready, ui, encryption: enc, encRoundtrip, ...winInfo, video, ssh: sshCheck });
     } catch (e) {
       clearTimeout(killer);
       finish(false, { error: String(e && e.stack || e) });

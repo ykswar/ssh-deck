@@ -33,6 +33,8 @@
     reconnect: [['⌘', 'R'], ['Ctrl', 'Shift', 'R']],
     toggleSftp: [['⌘', 'B'], ['Ctrl', 'Shift', 'B']],
     toggleRecord: [['⌘', '⇧', 'R'], ['Ctrl', 'Shift', 'M']],
+    toggleSplit: [['⌘', '⇧', 'G'], ['Ctrl', 'Shift', 'G']],
+    toggleMulti: [['⌘', '⇧', 'X'], ['Ctrl', 'Shift', 'X']],
     exportScreen: [['⌘', '⇧', 'E'], ['Ctrl', 'Shift', 'E']],
     closeTab: [['⌘', 'W'], ['Ctrl', 'Shift', 'W']],
     clearTerm: [['⌘', '⇧', 'K'], ['Ctrl', 'Shift', 'L']],
@@ -56,6 +58,7 @@
   const WIN_SHIFT_KEYS = {
     KeyN: 'newSession', KeyK: 'quickConnect', KeyS: 'newConsole', KeyD: 'duplicateTab', KeyR: 'reconnect',
     KeyB: 'toggleSftp', KeyM: 'toggleRecord', KeyE: 'exportScreen', KeyW: 'closeTab', KeyL: 'clearTerm',
+    KeyG: 'toggleSplit', KeyX: 'toggleMulti',
   };
   const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des'];
   const pad = (n) => String(n).padStart(2, '0');
@@ -129,7 +132,38 @@
       black: '#24292f', red: '#cf222e', green: '#1a7f37', yellow: '#9a6700', blue: '#0969da', magenta: '#8250df', cyan: '#1b7c83', white: '#6e7781',
       brightBlack: '#57606a', brightRed: '#a40e26', brightGreen: '#116329', brightYellow: '#7d4e00', brightBlue: '#0550ae', brightMagenta: '#6639ba', brightCyan: '#136061', brightWhite: '#8c959f',
     },
+    samudra: {
+      background: '#05161f', foreground: '#cfe6ec', cursor: '#3cc4c9', cursorAccent: '#05161f', selectionBackground: 'rgba(60,196,201,0.3)',
+      black: '#12303d', red: '#f2757c', green: '#5fd3a0', yellow: '#e9c46a', blue: '#5aa9e6', magenta: '#b69cf0', cyan: '#3cc4c9', white: '#c4dbe1',
+      brightBlack: '#5a8190', brightRed: '#ff9aa0', brightGreen: '#8be8bf', brightYellow: '#ffdf94', brightBlue: '#8cc6f7', brightMagenta: '#d0bcff', brightCyan: '#78e3e6', brightWhite: '#f2fbfd',
+    },
+    hutan: {
+      background: '#0c130d', foreground: '#dbe5d4', cursor: '#8cc265', cursorAccent: '#0c130d', selectionBackground: 'rgba(140,194,101,0.28)',
+      black: '#223024', red: '#e57f6b', green: '#8cc265', yellow: '#dcb95c', blue: '#7fb2c9', magenta: '#c59ac4', cyan: '#72c2a2', white: '#cbd6c4',
+      brightBlack: '#6d806b', brightRed: '#f59f8d', brightGreen: '#aede8a', brightYellow: '#f2d483', brightBlue: '#a4cfe2', brightMagenta: '#ddb9dc', brightCyan: '#9adcc0', brightWhite: '#f5faf1',
+    },
+    senja: {
+      background: '#190f21', foreground: '#efe2ec', cursor: '#ff9466', cursorAccent: '#190f21', selectionBackground: 'rgba(255,148,102,0.28)',
+      black: '#36264a', red: '#ff6f7d', green: '#95cf8f', yellow: '#ffc169', blue: '#8f9dff', magenta: '#e78bd0', cyan: '#7fcfd6', white: '#dccbdc',
+      brightBlack: '#7d6690', brightRed: '#ff98a2', brightGreen: '#b7e6b0', brightYellow: '#ffd899', brightBlue: '#b3bdff', brightMagenta: '#f6b3e4', brightCyan: '#a6e6ec', brightWhite: '#fff6fb',
+    },
+    fosfor: {
+      background: '#070705', foreground: '#ffc04d', cursor: '#ffb224', cursorAccent: '#070705', selectionBackground: 'rgba(255,178,36,0.3)',
+      black: '#2b2617', red: '#ff7a45', green: '#c9c54a', yellow: '#ffb224', blue: '#d69a45', magenta: '#e8895a', cyan: '#dcb96a', white: '#f0c987',
+      brightBlack: '#806734', brightRed: '#ff9d73', brightGreen: '#e2de75', brightYellow: '#ffd06b', brightBlue: '#eab870', brightMagenta: '#ffab85', brightCyan: '#f2d594', brightWhite: '#fff0cc',
+    },
+    kertas: {
+      background: '#f8f3e5', foreground: '#33302a', cursor: '#24737a', cursorAccent: '#f8f3e5', selectionBackground: 'rgba(36,115,122,0.22)',
+      black: '#33302a', red: '#b23a30', green: '#4f7327', yellow: '#8f6200', blue: '#2a62a0', magenta: '#87479a', cyan: '#1f7277', white: '#6b6557',
+      brightBlack: '#5d574a', brightRed: '#94281f', brightGreen: '#3d5c1b', brightYellow: '#744f00', brightBlue: '#1c4c82', brightMagenta: '#6c337e', brightCyan: '#165a5e', brightWhite: '#857d6b',
+    },
   };
+
+  const THEMES = [
+    ['system', 'System'], ['dark', 'Dark'], ['light', 'Light'], ['samudra', 'Samudra'], ['hutan', 'Hutan'],
+    ['senja', 'Senja'], ['fosfor', 'Fosfor'], ['kertas', 'Kertas'],
+  ];
+  const isLightTheme = (t) => t === 'light' || t === 'kertas';
 
   // ================================================================ state
   const S = {
@@ -140,19 +174,23 @@
     filter: '',
     selected: null,
     transfers: new Map(),
+    split: null,   // null = 1 layar, atau id LAYOUTS
+    panes: [],     // tab per slot saat layar dibagi (null = slot kosong)
+    wantSlot: null,
+    multi: false,  // multi-execution: ketikan dikirim ke semua terminal yang tampil
     lastSftpWidth: 440,
   };
   const settings = () => S.data.settings;
 
   // ================================================================ theme
   const mq = window.matchMedia('(prefers-color-scheme: dark)');
-  const resolvedTheme = () => (settings().theme === 'system' ? (mq.matches ? 'dark' : 'light') : settings().theme);
+  const resolvedTheme = () => (TERM_THEMES[settings().theme] ? settings().theme : (mq.matches ? 'dark' : 'light'));
   function applyTheme() {
     const t = resolvedTheme();
     document.documentElement.dataset.theme = t;
     for (const tab of S.tabs) if (tab.term) tab.term.options.theme = TERM_THEMES[t];
     const btn = $('#btnTheme');
-    if (btn) { btn.innerHTML = icon(t === 'dark' ? 'sun' : 'moon'); btn.title = withKey(t === 'dark' ? 'Ganti ke Light' : 'Ganti ke Dark', 'toggleTheme'); }
+    if (btn) btn.title = `Tema: ${(THEMES.find(([v]) => v === settings().theme) || THEMES[0])[1]}`;
     // Windows: warna tombol jendela (minimize/maximize/close) mengikuti tema
     if (WIN() && api.setTitlebarColors) {
       const cs = getComputedStyle(document.documentElement);
@@ -330,12 +368,16 @@
       <button class="icon-btn" id="btnConsole" title="${withKey('Serial console baru', 'newConsole')}">${icon('plug')}</button>
       <button class="icon-btn" id="btnImport" title="Import sessions">${icon('import')}</button>
       <button class="icon-btn" id="btnExport" title="Export sessions">${icon('export')}</button>
-      <button class="icon-btn" id="btnTheme"></button>
+      <button class="icon-btn" id="btnSplit" title="${withKey('Bagi layar', 'toggleSplit')}">${icon('grid')}</button>
+      <button class="icon-btn" id="btnMulti" title="${withKey('Multi-execution: ketik ke semua terminal', 'toggleMulti')}">${icon('broadcast')}</button>
+      <button class="icon-btn" id="btnTheme">${icon('palette')}</button>
       <button class="icon-btn" id="btnSettings" title="${withKey('Settings', 'settings')}">${icon('sliders')}</button>`;
     $('#btnConsole').onclick = () => openConsoleDialog();
     $('#btnImport').onclick = doImport;
     $('#btnExport').onclick = doExport;
-    $('#btnTheme').onclick = toggleTheme;
+    $('#btnTheme').onclick = themeMenu;
+    $('#btnSplit').onclick = splitMenu;
+    $('#btnMulti').onclick = toggleMulti;
     $('#btnSettings').onclick = openSettings;
 
     $('#sideBtns').innerHTML = `
@@ -398,8 +440,20 @@
   }
 
   function toggleTheme() {
-    saveSettings({ theme: resolvedTheme() === 'dark' ? 'light' : 'dark' });
+    saveSettings({ theme: isLightTheme(resolvedTheme()) ? 'dark' : 'light' });
   }
+
+  function themeMenu(e) {
+    const r = e.currentTarget.getBoundingClientRect();
+    showMenu(r.left, r.bottom + 4, [{ header: 'Tema' }, ...THEMES.map(([v, l]) => ({
+      label: l, icon: settings().theme === v ? 'check' : 'palette', fn: () => saveSettings({ theme: v }),
+    }))]);
+  }
+
+  const themeCard = ([v, l]) => {
+    const t = TERM_THEMES[v] || TERM_THEMES[mq.matches ? 'dark' : 'light'];
+    return `<button type="button" class="theme-card" data-v="${v}"><span class="theme-prev" style="background:${t.background};color:${t.foreground}"><b>~ $ ls</b>${['cursor', 'green', 'yellow', 'red'].map((c) => `<i style="background:${t[c]}"></i>`).join('')}</span><span class="theme-name">${l}</span></button>`;
+  };
 
   function renderQuickList() {
     const seen = new Set();
@@ -997,7 +1051,8 @@
     const row = (label, hint, control) => `<div class="settings-row"><div><div class="label">${label}</div>${hint ? `<div class="hint">${hint}</div>` : ''}</div>${control}</div>`;
     const chk = (id, v) => `<input type="checkbox" id="${id}" ${v ? 'checked' : ''} style="width:16px;height:16px;accent-color:var(--accent)">`;
     const body = `
-      ${row('Tema', `System mengikuti tampilan ${MAC() ? 'macOS' : WIN() ? 'Windows' : 'sistem'}`, `<div class="seg" id="s_theme"><button type="button" data-v="system">System</button><button type="button" data-v="dark">Dark</button><button type="button" data-v="light">Light</button></div>`)}
+      <div class="settings-row" style="border:0"><div><div class="label">Tema</div><div class="hint">System mengikuti tampilan ${MAC() ? 'macOS' : WIN() ? 'Windows' : 'sistem'}</div></div></div>
+      <div class="theme-grid" id="s_theme">${THEMES.map(themeCard).join('')}</div>
       ${row('Ukuran font terminal', `${MAC() ? '⌘+ / ⌘−' : 'Ctrl+= / Ctrl+−'} untuk ubah cepat`, `<input class="input" type="number" id="s_fs" min="8" max="32" value="${st.fontSize}">`)}
       ${row('Font terminal', '', `<input class="input mono" id="s_ff" value="${esc(st.fontFamily)}">`)}
       ${row('Scrollback', 'Jumlah baris riwayat di terminal', `<input class="input" type="number" id="s_sb" min="500" max="200000" step="500" value="${st.scrollback}">`)}
@@ -1298,7 +1353,7 @@
       e.preventDefault();
       showMenu(e.clientX, e.clientY, [
         tab.kind !== 'serial' ? { label: 'Duplikat tab', icon: 'copy', fn: () => duplicateTab(tab) } : null,
-        tab.term ? { label: tab.rec ? 'Stop rekam…' : 'Mulai rekam console', icon: tab.rec ? 'stop' : 'record', fn: () => toggleRecord(tab) } : null,
+        tab.recBtn ? { label: tab.rec ? 'Stop rekam…' : 'Mulai rekam', icon: tab.rec ? 'stop' : 'record', fn: () => toggleRecord(tab) } : null,
         tab.term ? { label: 'Export layar ke file…', icon: 'fileText', fn: () => exportScreen(tab) } : null,
         tab.kind === 'rdp' ? { label: `Buka di ${RDP_APP()}`, icon: 'external', fn: () => launchRdp(tab.target, tab.title) } : null,
         { label: 'Reconnect', icon: 'refresh', fn: () => reconnect(tab) },
@@ -1324,19 +1379,28 @@
       <div class="overlay hidden"><div class="overlay-card"></div></div>
     </div>`);
     $('#views').append(tab.view);
+    for (const ev of ['mousedown', 'focusin']) tab.view.addEventListener(ev, () => { if (S.split && S.active !== tab && !tab.closed) activateTab(tab, false); }, true);
 
     // toolbar actions
     const acts = $('.vt-actions', tab.view);
     const btn = (id, ic, title, fn) => { const b = h(`<button class="icon-btn" data-a="${id}" title="${esc(title)}">${icon(ic)}</button>`); b.onclick = fn; acts.append(b); return b; };
+    const addRecBtn = () => {
+      tab.recLabel = h('<span class="vt-rec hidden"></span>');
+      acts.append(tab.recLabel);
+      tab.recBtn = btn('rec', 'record', withKey('Rekam layar', 'toggleRecord'), () => toggleRecord(tab));
+    };
+    if (opts.kind === 'ssh' || opts.kind === 'serial') {
+      tab.multiChk = h('<label class="vt-multi hidden" title="Ikut menerima ketikan multi-execution"><input type="checkbox" checked> Ikut</label>');
+      $('input', tab.multiChk).onchange = (e) => { tab.multiOff = !e.target.checked; renderMulti(); if (tab.term) tab.term.focus(); };
+      acts.append(tab.multiChk);
+    }
     if (opts.kind === 'ssh') {
       tab.sftpBtn = btn('sftp', 'columns', withKey('Panel SFTP', 'toggleSftp'), () => toggleSftp(tab));
       acts.append(h('<span class="vt-sep"></span>'));
       btn('dup', 'copy', withKey('Duplikat tab', 'duplicateTab'), () => duplicateTab(tab));
     }
     if (opts.kind === 'ssh' || opts.kind === 'serial') {
-      tab.recLabel = h('<span class="vt-rec hidden"></span>');
-      acts.append(tab.recLabel);
-      tab.recBtn = btn('rec', 'record', withKey('Rekam teks console', 'toggleRecord'), () => toggleRecord(tab));
+      addRecBtn();
       btn('exp', 'fileText', withKey('Export layar / scrollback ke file', 'exportScreen'), () => exportScreen(tab));
       acts.append(h('<span class="vt-sep"></span>'));
     }
@@ -1350,6 +1414,7 @@
     }
     if (opts.kind === 'rdp') {
       acts.append(h('<span class="vt-res"></span>'));
+      addRecBtn();
       btn('cad', 'keyboard', 'Kirim Ctrl+Alt+Del', () => rdpCtrlAltDel(tab));
       tab.fsBtn = btn('fs', 'maximize', 'Fullscreen', () => rdpToggleFullscreen(tab));
       btn('ext', 'external', `Buka di ${MAC() ? 'Microsoft Windows App' : 'Remote Desktop Connection'}`, () => launchRdp(tab.target, tab.title));
@@ -1404,15 +1469,14 @@
     tab.fit = fit;
 
     term.onData((d) => {
-      if (tab.status === 'connected' && tab.kind === 'serial') serialWrite(tab, d);
-      else if (tab.status === 'connected') api.write(tab.id, d);
+      if (tab.status === 'connected') typeInput(tab, d);
       else if (['closed', 'failed', 'auth-failed'].includes(tab.status) && d === '\r') reconnect(tab);
     });
     term.onResize(({ cols, rows }) => { if (tab.status === 'connected' && tab.kind === 'ssh') api.resize(tab.id, cols, rows); });
     // Windows/Linux (gaya Windows Terminal): Ctrl+C menyalin bila ada seleksi, selain itu tetap ^C (SIGINT);
     // Ctrl+V / Ctrl+Shift+V / Shift+Insert menempel; Ctrl+Shift+C selalu menyalin. Mac memakai ⌘C/⌘V dari menu Edit.
     if (!MAC()) {
-      const pasteClip = async () => { const t = await api.clipboardRead(); if (t && tab.status === 'connected') term.paste(t); };
+      const pasteClip = async () => { pasteInput(tab, await api.clipboardRead()); };
       term.attachCustomKeyEventHandler((e) => {
         if (e.type !== 'keydown' || e.altKey || e.metaKey) return true;
         const k = e.code;
@@ -1436,16 +1500,21 @@
       const sel = term.getSelection();
       if (sel) api.clipboardWrite(sel);
     });
+    // Paste bawaan (⌘V / menu Edit) saat multi-execution
+    host.addEventListener('paste', (e) => {
+      if (!inMulti(tab)) return;
+      e.preventDefault(); e.stopPropagation();
+      pasteInput(tab, e.clipboardData.getData('text/plain'));
+    }, true);
     host.addEventListener('contextmenu', async (e) => {
       e.preventDefault();
       if (settings().rightClickPaste) {
-        const t = await api.clipboardRead();
-        if (t && tab.status === 'connected') term.paste(t);
+        pasteInput(tab, await api.clipboardRead());
         return;
       }
       showMenu(e.clientX, e.clientY, [
         { label: 'Copy', icon: 'copy', disabled: !term.hasSelection(), fn: () => api.clipboardWrite(term.getSelection()) },
-        { label: 'Paste', icon: 'download', fn: async () => { const t = await api.clipboardRead(); if (t && tab.status === 'connected') term.paste(t); } },
+        { label: 'Paste', icon: 'download', fn: async () => { pasteInput(tab, await api.clipboardRead()); } },
         { label: 'Select all', icon: 'check', fn: () => term.selectAll() },
         'sep',
         { label: 'Clear terminal', icon: 'trash', fn: () => term.clear() },
@@ -1454,64 +1523,189 @@
     new ResizeObserver(() => fitTab(tab)).observe($('.term-wrap', tab.view));
   }
 
-  let fitRaf = 0;
+  const isVisible = (tab) => (S.split ? S.panes.includes(tab) : S.active === tab);
   function fitTab(tab) {
-    if (tab && tab.kind === 'rdp') { if (S.active === tab) requestAnimationFrame(() => rdpOnResize(tab)); return; }
-    if (!tab || !tab.term || S.active !== tab) return;
-    cancelAnimationFrame(fitRaf);
-    fitRaf = requestAnimationFrame(() => { try { tab.fit.fit(); } catch { /* view belum terukur */ } });
+    if (tab && tab.kind === 'rdp') { if (isVisible(tab)) requestAnimationFrame(() => rdpOnResize(tab)); return; }
+    if (!tab || !tab.term || !isVisible(tab)) return;
+    cancelAnimationFrame(tab.fitRaf);
+    tab.fitRaf = requestAnimationFrame(() => { if (!tab.closed) try { tab.fit.fit(); } catch { /* view belum terukur */ } });
   }
-  const fitActive = () => fitTab(S.active);
+  const fitActive = () => { for (const t of S.split ? S.panes : [S.active]) if (t) fitTab(t); };
 
+  const sftpShown = (tab) => (S.split ? !!tab.sftpSplit : tab.sftpVisible);
   function applySftpVisibility(tab) {
     if (tab.kind === 'serial' || tab.kind === 'rdp') return;
     if (tab.kind !== 'ssh') {
       if (!tab.sftp) tab.sftp = new SftpPanel(tab, $('.sftp-pane', tab.view));
       return;
     }
-    $('.sftp-pane', tab.view).classList.toggle('hidden', !tab.sftpVisible);
-    $('.view-splitter', tab.view).classList.toggle('hidden', !tab.sftpVisible);
-    if (tab.sftpBtn) tab.sftpBtn.classList.toggle('active', tab.sftpVisible);
-    if (tab.sftpVisible && !tab.sftp) tab.sftp = new SftpPanel(tab, $('.sftp-pane', tab.view));
-    if (tab.sftpVisible && tab.status === 'connected' && tab.sftp && !tab.sftp.cwd) tab.sftp.load('.');
+    // Saat layar dibagi, panel SFTP tertutup dulu supaya terminal cukup lebar; bisa dibuka per session.
+    const show = sftpShown(tab);
+    $('.sftp-pane', tab.view).classList.toggle('hidden', !show);
+    $('.view-splitter', tab.view).classList.toggle('hidden', !show);
+    if (tab.sftpBtn) tab.sftpBtn.classList.toggle('active', show);
+    if (show && !tab.sftp) tab.sftp = new SftpPanel(tab, $('.sftp-pane', tab.view));
+    if (show && tab.status === 'connected' && tab.sftp && !tab.sftp.cwd) tab.sftp.load('.');
     fitTab(tab);
   }
 
   function toggleSftp(tab) {
     if (!tab || tab.kind !== 'ssh') return;
-    tab.sftpVisible = !tab.sftpVisible;
+    if (S.split) tab.sftpSplit = !tab.sftpSplit; else tab.sftpVisible = !tab.sftpVisible;
     applySftpVisibility(tab);
   }
 
-  function activateTab(tab) {
+  function activateTab(tab, focus = true) {
+    const prev = S.active;
     S.active = tab;
-    for (const t of S.tabs) {
-      t.btn.classList.toggle('active', t === tab);
-      t.view.classList.toggle('inactive', t !== tab);
+    if (S.split && tab && !S.panes.includes(tab)) {
+      let i = S.wantSlot != null && !S.panes[S.wantSlot] ? S.wantSlot : S.panes.indexOf(null);
+      if (i < 0) i = Math.max(0, S.panes.indexOf(prev));
+      S.panes[i] = tab;
     }
-    $('#welcome').classList.toggle('hidden', !!tab);
+    renderLayout();
     if (tab) {
       tab.btn.scrollIntoView({ block: 'nearest', inline: 'nearest' });
       fitTab(tab);
-      setTimeout(() => { if (S.active === tab && modalDepth === 0) (tab.term || tab.rdpWrap || $('.sftp-list', tab.view))?.focus(); }, 30);
+      if (focus) setTimeout(() => { if (S.active === tab && modalDepth === 0) (tab.term || tab.rdpWrap || $('.sftp-list', tab.view))?.focus(); }, 30);
     }
     renderStatus();
   }
 
+  // ================================================================ beberapa session dalam satu layar
+  const LAYOUTS = { c2: [2, '2 kolom'], r2: [2, '2 baris'], g4: [4, '4 session (2×2)'], g6: [6, '6 session (3×2)'], g9: [9, '9 session (3×3)'] };
+
+  function renderLayout() {
+    const views = $('#views');
+    views.classList.toggle('split', !!S.split);
+    views.dataset.layout = S.split || '';
+    for (const t of S.tabs) {
+      const vis = isVisible(t);
+      const was = !t.view.classList.contains('inactive');
+      t.btn.classList.toggle('active', t === S.active);
+      t.btn.classList.toggle('shown', !!S.split && vis);
+      t.view.classList.toggle('inactive', !vis);
+      t.view.classList.toggle('focus', !!S.split && t === S.active);
+      t.view.style.order = S.split ? S.panes.indexOf(t) : '';
+      if (vis && !was) fitTab(t);
+    }
+    $$('.pane-empty', views).forEach((e) => e.remove());
+    if (S.split) S.panes.forEach((p, i) => { if (!p) views.append(emptyPane(i)); });
+    $('#welcome').classList.toggle('hidden', !!S.split || !!S.active);
+    renderMulti();
+  }
+
+  function emptyPane(i) {
+    const el = h(`<div class="pane-empty" style="order:${i}"><div>Slot kosong. Pilih session untuk dibuka di sini:</div><div class="pane-list">
+      ${S.active && S.active.kind !== 'serial' ? `<button class="pane-sess" data-dup="1">${icon('copy', 'ic-sm')}<span>Duplikat “${esc(S.active.title)}”</span></button>` : ''}
+      ${S.data.sessions.map((x) => `<button class="pane-sess" data-sid="${esc(x.id)}">${icon(x.type === 'rdp' ? 'monitor' : x.type === 'serial' ? 'plug' : 'server', 'ic-sm')}<span>${esc(x.name)}</span></button>`).join('')}
+    </div></div>`);
+    el.onclick = (e) => {
+      const b = e.target.closest('.pane-sess');
+      if (!b) return;
+      S.wantSlot = i;
+      try { if (b.dataset.dup) duplicateTab(S.active); else openSession(b.dataset.sid); } finally { S.wantSlot = null; }
+    };
+    return el;
+  }
+
+  function setSplit(id) {
+    if (id && !S.tabs.length) { toast('Buka session dulu, lalu bagi layarnya', 'info'); return; }
+    if (id) {
+      const n = LAYOUTS[id][0];
+      const want = [...S.panes.filter(Boolean), ...S.tabs.filter((t) => !S.panes.includes(t))].slice(0, n);
+      if (S.active && !want.includes(S.active)) want[want.length - 1] = S.active;
+      S.panes = Array.from({ length: n }, (_, i) => want[i] || null);
+      S.split = id;
+    } else {
+      S.split = null;
+      S.panes = [];
+      S.multi = false;
+    }
+    renderLayout();
+    for (const t of S.tabs) applySftpVisibility(t);
+    fitActive();
+    if (S.active) activateTab(S.active);
+  }
+
+  const autoLayout = (n) => (n <= 2 ? 'c2' : n <= 4 ? 'g4' : n <= 6 ? 'g6' : 'g9');
+  const toggleSplit = () => setSplit(S.split ? null : autoLayout(S.tabs.length));
+  function splitMenu(e) {
+    const r = e.currentTarget.getBoundingClientRect();
+    showMenu(r.left, r.bottom + 4, [{ header: 'Bagi layar' },
+      { label: '1 session', icon: S.split ? 'terminal' : 'check', fn: () => setSplit(null) },
+      ...Object.entries(LAYOUTS).map(([id, [, l]]) => ({ label: l, icon: S.split === id ? 'check' : 'grid', fn: () => setSplit(id) }))]);
+  }
+
+  // ---- multi-execution: hanya ke terminal yang TERLIHAT, supaya tidak ada perintah yang terkirim diam-diam
+  const multiTargets = () => S.panes.filter((t) => t && t.term && !t.multiOff && t.status === 'connected');
+  function toggleMulti() {
+    if (!S.multi) {
+      const terms = S.tabs.filter((t) => t.term);
+      if (terms.length < 2) { toast('Multi-execution butuh minimal 2 terminal yang terbuka', 'info'); return; }
+      if (!S.split) setSplit(autoLayout(S.tabs.length));
+    }
+    S.multi = !S.multi;
+    for (const t of S.tabs) t.multiOff = false;
+    renderMulti();
+    if (S.active && S.active.term) S.active.term.focus();
+  }
+
+  function renderMulti() {
+    const bar = $('#multiBar');
+    const was = !bar.classList.contains('hidden');
+    const n = S.multi ? multiTargets().length : 0;
+    bar.classList.toggle('hidden', !S.multi);
+    $('#btnMulti').classList.toggle('active', S.multi);
+    $('#btnSplit').classList.toggle('active', !!S.split);
+    if (S.multi) {
+      bar.innerHTML = `${icon('broadcast')}<span>Multi-execution: yang kamu ketik dikirim ke ${n} terminal</span><div class="spacer"></div><button class="btn btn-sm">Keluar</button>`;
+      $('button', bar).onclick = toggleMulti;
+    }
+    if (was !== S.multi) fitActive();
+    for (const t of S.tabs) {
+      if (!t.multiChk) continue;
+      t.multiChk.classList.toggle('hidden', !S.multi);
+      $('input', t.multiChk).checked = !t.multiOff;
+      t.view.classList.toggle('multi-target', S.multi && multiTargets().includes(t));
+    }
+  }
+
+  const inMulti = (tab) => S.multi && multiTargets().includes(tab);
+  // Balasan otomatis xterm ke server (posisi kursor, tipe terminal, fokus, mouse, …) bukan ketikan: jangan disebar.
+  const TERM_REPLY = /^\x1b(?:\[[?>=]?[\d;]*(?:[cnRt]|\$y)|\[[IO]|\[<|\[M|P|\])/;
+  function sendInput(tab, d) {
+    if (tab.kind === 'serial') serialWrite(tab, d); else api.write(tab.id, d);
+  }
+  function typeInput(tab, d) {
+    const all = !S.pasting && inMulti(tab) && !TERM_REPLY.test(d);
+    for (const t of all ? multiTargets() : [tab]) sendInput(t, d);
+  }
+  async function pasteInput(tab, text) {
+    if (!text || tab.status !== 'connected') return;
+    if (inMulti(tab)) {
+      const n = multiTargets().length;
+      const lines = text.replace(/\r?\n$/, '').split('\n').length;
+      if (n > 1 && lines > 1 && !await confirmBox('Paste ke semua terminal?', `<b>${lines} baris</b> akan dikirim ke <b>${n} terminal</b> sekaligus.`, 'Paste')) return;
+    }
+    // Tiap terminal menempel sendiri, karena mode bracketed paste-nya bisa berbeda.
+    S.pasting = true;
+    try { for (const t of inMulti(tab) ? multiTargets() : [tab]) t.term.paste(text); } finally { S.pasting = false; }
+  }
+
   async function closeTab(tab, force = false) {
-    if (!tab) return;
+    if (!tab || tab.recBusy) return;
     if (!tab.rec && !force && tab.status === 'connected' && settings().confirmClose) {
       if (!await confirmBox('Tutup tab?', `Koneksi ke <b class="mono">${esc(tab.host)}</b> masih aktif dan akan diputus.`, 'Tutup', true)) return;
     }
     if (tab.rec) {
       const keep = await modal({
         title: 'Rekaman masih berjalan', icon: 'record', iconKind: 'danger',
-        body: `<p>Tab <b>${esc(tab.title)}</b> sedang merekam (${tab.rec.all().length} baris)${tab.status === 'connected' ? ' dan koneksinya masih aktif' : ''}. Export rekaman dulu sebelum tab ditutup?</p>`,
+        body: `<p>Tab <b>${esc(tab.title)}</b> sedang merekam (${fmtDur(Date.now() - tab.rec.start)})${tab.status === 'connected' ? ' dan koneksinya masih aktif' : ''}. Export rekaman dulu sebelum tab ditutup?</p>`,
         buttons: [{ id: 'c', label: 'Batal', cancel: true, left: true }, { id: 'drop', label: 'Buang & tutup', danger: true }, { id: 'exp', label: 'Export…', primary: true }],
       });
       if (!keep) return;
-      if (keep.id === 'exp') { await stopRecord(tab); if (tab.rec) return; }
-      tab.rec = null;
+      await stopRecord(tab, keep.id === 'drop');
     }
     tab.closed = true;
     if (tab.kind === 'serial') closeSerial(tab, 'Tab ditutup');
@@ -1525,7 +1719,11 @@
     tab.view.remove();
     const idx = S.tabs.indexOf(tab);
     S.tabs.splice(idx, 1);
-    if (S.active === tab) activateTab(S.tabs[Math.min(idx, S.tabs.length - 1)] || null);
+    const slot = S.panes.indexOf(tab);
+    if (slot >= 0) S.panes[slot] = null;
+    if (S.split && !S.tabs.length) { S.split = null; S.panes = []; S.multi = false; }
+    if (S.active === tab) activateTab(S.panes.find(Boolean) || S.tabs[Math.min(idx, S.tabs.length - 1)] || null);
+    else renderLayout();
     renderTree();
     renderStatus();
     refreshSoon();
@@ -1600,17 +1798,18 @@
       ov.classList.remove('hidden');
     } else ov.classList.add('hidden');
 
-    if (status === 'connected' && tab.sftp && (tab.sftpVisible || tab.kind === 'sftp')) tab.sftp.load(tab.sftp.cwd || '.');
+    if (status === 'connected' && tab.sftp && (sftpShown(tab) || tab.kind === 'sftp')) tab.sftp.load(tab.sftp.cwd || '.');
     if (status === 'connected' && tab.term) setTimeout(() => fitTab(tab), 50);
     if (tab.sftp) tab.sftp.updateEnabled();
     if (status !== prev && ['connected', 'closed', 'failed', 'auth-failed'].includes(status)) { renderTree(); refreshSoon(); }
+    if (S.multi) renderMulti();
     renderStatus();
   }
 
   api.onData((tabId, data) => {
     const tab = S.tabs.find((t) => t.id === tabId);
     if (tab && tab.term) tab.term.write(data);
-    if (tab && tab.rec) tab.rec.feed(data);
+    if (tab && tab.rec && tab.rec.feed) tab.rec.feed(data);
   });
   api.onStatus((tabId, status, msg) => {
     const tab = S.tabs.find((t) => t.id === tabId);
@@ -1627,7 +1826,7 @@
       if (!t.recBtn) continue;
       t.recBtn.classList.toggle('rec-on', !!t.rec);
       t.recBtn.innerHTML = icon(t.rec ? 'stop' : 'record');
-      t.recBtn.title = withKey(t.rec ? 'Stop rekam & export' : 'Rekam teks console', 'toggleRecord');
+      t.recBtn.title = withKey(t.rec ? 'Stop rekam & export' : 'Rekam layar', 'toggleRecord');
       t.recLabel.classList.toggle('hidden', !t.rec);
       if (t.rec) {
         const s = Math.floor((Date.now() - t.rec.start) / 1000);
@@ -1642,15 +1841,47 @@
     if (!any && recTimer) { clearInterval(recTimer); recTimer = null; }
   }
 
-  function toggleRecord(tab) {
-    if (!tab || !tab.term) return;
-    if (tab.rec) { stopRecord(tab); return; }
-    tab.rec = new Recorder();
-    tab.recDec = new TextDecoder();
+  async function toggleRecord(tab) {
+    if (!tab || !tab.recBtn || tab.recBusy) return;
+    if (tab.rec) { await stopRecord(tab); return; }
+    const isRdp = tab.kind === 'rdp';
+    if (isRdp && !(tab.rdp && tab.rdp.connected)) { toast('Sambungkan Remote Desktop dulu, baru rekam', 'info'); return; }
+    const R = window.SshDeckRecorder;
+    // Terminal: teks selalu direkam, video ikut bila encoder tersedia. RDP: video saja.
+    const rec = isRdp ? { start: Date.now() } : new Recorder();
+    const onError = (m) => { toast(`${m}. Yang sudah terekam tetap bisa disimpan.`, 'err'); };
+    tab.recBusy = true;
+    try {
+      let o;
+      if (isRdp) {
+        const d = tab.rdp.client.getDisplay();
+        const paint = R.desktopPainter(() => {
+          const st = tab.rdp;
+          if (!st || !st.connected) return null;
+          return { canvas: st.client.getDisplay().getDefaultLayer().getCanvas(), cursor: st.cursor && st.cursor.canvas, hx: st.cursor ? st.cursor.x : 0, hy: st.cursor ? st.cursor.y : 0, x: st.mx || 0, y: st.my || 0 };
+        });
+        o = { paint, width: d.getWidth(), height: d.getHeight(), fps: 12, bitrate: 4_000_000, onError };
+      } else {
+        const p = R.terminalPainter(tab.term);
+        rec.painter = p;
+        o = { paint: p.paint, ...R.terminalSize(tab.term), fps: 8, bitrate: 1_500_000, onError };
+      }
+      const v = new R.VideoRecorder(o);
+      await v.start();
+      rec.video = v;
+    } catch (e) {
+      if (rec.painter) rec.painter.dispose();
+      if (isRdp) { toast(`Gagal merekam: ${e.message}`, 'err'); return; }
+      toast(`Video tidak bisa direkam (${e.message}), hanya teksnya`, 'err');
+    } finally { tab.recBusy = false; }
+    if (tab.closed) { if (rec.video) { const f = await rec.video.stop(); if (f) api.recDrop(f.id); } return; }
+    rec.start = Date.now();
+    tab.rec = rec;
     updateRecUi();
-    toast('Mulai merekam teks console', 'info');
+    toast(isRdp ? 'Mulai merekam desktop (tanpa suara)' : 'Mulai merekam terminal', 'info');
   }
 
+  const baseOf = (p) => String(p).split(/[\\/]/).pop();
   const fileStamp = () => { const d = new Date(); return `${d.getFullYear()}${pad(d.getMonth() + 1)}${pad(d.getDate())}-${pad(d.getHours())}${pad(d.getMinutes())}`; };
   const safeName = (s) => String(s || 'console').replace(/[^\w.@-]+/g, '_').replace(/^_+|_+$/g, '').slice(0, 50) || 'console';
 
@@ -1690,27 +1921,63 @@
     }
     const p = await api.saveText(r.value.name, text);
     if (!p) return 'cancel';
-    toast(`Disimpan: ${p.split('/').pop()}`, 'ok', { label: 'Tampilkan', fn: () => api.showItem(p) });
+    toast(`Disimpan: ${baseOf(p)}`, 'ok', { label: 'Tampilkan', fn: () => api.showItem(p) });
     return 'saved';
   }
 
-  async function stopRecord(tab) {
+  async function stopRecord(tab, discard = false) {
     const rec = tab.rec;
     if (!rec) return;
-    const dur = fmtDur(Date.now() - rec.start);
-    const n = rec.all().length;
-    const getText = (st) => rec.text(st);
-    const res = await exportTextModal({
-      title: 'Hasil rekaman console',
-      name: `${safeName(tab.title)}_${fileStamp()}.txt`,
-      getText,
-      meta: `<span>Durasi <b>${dur}</b></span><span><b>${n}</b> baris</span><span><b>${fmtSize(rec.bytes)}</b></span><span class="mono">${esc(tab.host)}</span>`,
-      keepLabel: 'Buang rekaman',
-    });
-    if (res === 'cancel' || res === 'copied') return; // rekaman tetap jalan, bisa diexport lagi
     tab.rec = null;
+    tab.recBusy = true; // tab tidak bisa ditutup / merekam lagi sampai hasilnya disimpan atau dibuang
     updateRecUi();
-    if (res === 'drop') toast('Rekaman dibuang', 'info');
+    const dur = fmtDur(Date.now() - rec.start);
+    const name = `${safeName(tab.title)}_${fileStamp()}`;
+    let vid = null;
+    try {
+      if (rec.video) vid = await rec.video.stop();
+      if (rec.painter) rec.painter.dispose();
+      if (discard) return;
+      const hasText = !!rec.text;
+      if (!vid && !hasText) { toast('Rekaman kosong', 'err'); return; }
+      let saved = false;
+      for (;;) {
+        const r = await modal({
+          title: 'Hasil rekaman', icon: 'record',
+          body: `<div class="rec-stats"><span>Durasi <b>${dur}</b></span>${vid ? `<span>Video <b>${vid.ext.toUpperCase()}, ${fmtSize(vid.bytes)}</b></span>` : ''}${hasText ? `<span>Teks <b>${rec.all().length} baris</b></span>` : ''}<span class="mono">${esc(tab.host)}</span></div>
+            <div class="field"><label>Nama file</label><input class="input mono" id="v_name" value="${esc(name)}" spellcheck="false"></div>
+            <p class="hint" style="margin:0">Rekaman berisi semua yang tampil di layar. Cek dulu sebelum dibagikan.</p>`,
+          buttons: [
+            saved ? { id: 'done', label: 'Selesai', left: true, noValidate: true } : { id: 'drop', label: 'Buang rekaman', left: true, noValidate: true },
+            ...(hasText ? [{ id: 'text', label: 'Export teks…', primary: !vid }] : []),
+            ...(vid ? [{ id: 'video', label: 'Simpan video…', primary: true }] : []),
+          ],
+          validate: (el) => $('#v_name', el).value.trim() || name,
+        });
+        if (r && r.id === 'done') break;
+        if (!r || r.id === 'drop') {
+          if (saved || await confirmBox('Buang rekaman?', 'Rekaman ini belum disimpan dan akan hilang.', 'Buang', true)) break;
+          continue;
+        }
+        if (r.id === 'video') {
+          try {
+            const p = await api.recSave(vid.id, `${r.value}.${vid.ext}`);
+            if (p) { saved = true; toast(`Disimpan: ${baseOf(p)}`, 'ok', { label: 'Tampilkan', fn: () => api.showItem(p) }); }
+          } catch (e) { toast(`Gagal menyimpan: ${e.message}`, 'err'); }
+        } else {
+          const res = await exportTextModal({
+            title: 'Export teks rekaman', name: `${r.value}.txt`, getText: (st) => rec.text(st),
+            meta: `<span>Durasi <b>${dur}</b></span><span><b>${rec.all().length}</b> baris</span>`, keepLabel: 'Kembali',
+          });
+          if (res === 'saved') saved = true;
+        }
+        if (saved && !(vid && hasText)) break;
+      }
+    } finally {
+      if (vid) api.recDrop(vid.id);
+      tab.recBusy = false;
+      updateRecUi();
+    }
   }
 
   function screenText(term) {
@@ -2017,7 +2284,7 @@
   function rdpOnResize(tab) {
     rdpScale(tab);
     const st = tab.rdp;
-    if (!st || !st.connected || st.fixed || S.active !== tab) return;
+    if (!st || !st.connected || st.fixed || !isVisible(tab)) return;
     clearTimeout(st.resizeTimer);
     st.resizeTimer = setTimeout(() => {
       if (tab.rdp !== st || !st.connected) return;
@@ -2130,8 +2397,8 @@
     scr.append(el);
     const mouse = new G.Mouse(el);
     st.mouse = mouse;
-    mouse.onEach(['mousedown', 'mousemove', 'mouseup'], (e) => { if (st.connected) client.sendMouseState(e.state, true); });
-    display.oncursor = (canvas, x, y) => { if (mouse.setCursor(canvas, x, y)) display.showCursor(false); };
+    mouse.onEach(['mousedown', 'mousemove', 'mouseup'], (e) => { st.mx = e.state.x / display.getScale(); st.my = e.state.y / display.getScale(); if (st.connected) client.sendMouseState(e.state, true); });
+    display.oncursor = (canvas, x, y) => { st.cursor = { canvas, x, y }; if (mouse.setCursor(canvas, x, y)) display.showCursor(false); };
     display.onresize = () => rdpScale(tab);
 
     client.onerror = (status) => { st.error = status; };
@@ -2681,7 +2948,7 @@
       <div class="shortcuts">
         ${kb('newSession', 'Session baru')}${kb('quickConnect', 'Quick connect')}${kb('closeTab', 'Tutup tab')}${kb('duplicateTab', 'Duplikat tab')}
         ${kb('reconnect', 'Reconnect')}${kb('toggleSftp', 'Panel SFTP')}${kb('tabs', 'Pindah tab')}${kb('toggleTheme', 'Dark / Light')}
-        ${kb('font', 'Ukuran font')}${kb('settings', 'Settings')}${kb('newConsole', 'Serial console')}${kb('toggleRecord', 'Rekam console')}${kb('exportScreen', 'Export layar')}
+        ${kb('font', 'Ukuran font')}${kb('settings', 'Settings')}${kb('newConsole', 'Serial console')}${kb('toggleRecord', 'Rekam')}${kb('toggleSplit', 'Bagi layar')}${kb('toggleMulti', 'Multi-execution')}${kb('exportScreen', 'Export layar')}
         ${MAC() ? '' : '<div><span>Copy seleksi</span><span><kbd>Ctrl</kbd> <kbd>C</kbd></span></div><div><span>Paste</span><span><kbd>Ctrl</kbd> <kbd>V</kbd></span></div>'}
       </div></div>`;
     $('#wNew').onclick = () => openSessionDialog();
@@ -2721,13 +2988,15 @@
     export: doExport,
     clearTerm: () => S.active && S.active.term && S.active.term.clear(),
     toggleTheme,
+    toggleSplit,
+    toggleMulti,
     fontUp: () => saveSettings({ fontSize: settings().fontSize + 1 }),
     fontDown: () => saveSettings({ fontSize: settings().fontSize - 1 }),
     fontReset: () => saveSettings({ fontSize: 13 }),
     nextTab: () => cycleTab(1),
     prevTab: () => cycleTab(-1),
   };
-  api.onMenu((a) => { if (modalDepth && !['toggleTheme'].includes(a)) return; const fn = MENU[a]; if (fn) fn(); });
+  api.onMenu((a) => { if (modalDepth && !['toggleTheme'].includes(a)) return; const [k, v] = a.split(':'); if (k === 'split' && LAYOUTS[v]) setSplit(v); else if (k === 'theme' && THEMES.some(([t]) => t === v)) saveSettings({ theme: v }); else if (MENU[a]) MENU[a](); });
 
   function cycleTab(d) {
     if (!S.tabs.length) return;
