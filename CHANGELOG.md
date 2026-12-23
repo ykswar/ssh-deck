@@ -5,6 +5,7 @@
 - **5 tema baru:** Samudra, Hutan, Senja, Fosfor, dan Kertas. Ganti dari ikon palet di title bar atau Settings; warna terminal ikut berubah.
 - **Beberapa session dalam satu layar:** bagi layar jadi 2, 4, 6, atau 9 slot (⌘⇧G / Ctrl+Shift+G).
 - **Multi-execution:** ketik sekali ke semua terminal yang tampil (⌘⇧X / Ctrl+Shift+X). Terminal bisa dikecualikan satu per satu, dan paste multi-baris minta konfirmasi.
+- **Tombol + di sebelah tab** sekarang membuka dialog session baru (SSH, serial console, Remote Desktop), sama seperti + di sidebar.
 - **Rekam jadi video:** SSH dan serial (Mac & Windows), serta Remote Desktop di dalam tab (Mac). Export teks untuk SSH dan serial tetap ada.
 
 ## v1.3.0

@@ -385,7 +385,8 @@
       <button class="icon-btn" id="btnNewGroup" title="${withKey('Group baru', 'newGroup')}">${icon('folderPlus')}</button>`;
     $('#btnNewSession').onclick = () => openSessionDialog();
     $('#btnNewGroup').onclick = () => openGroupDialog();
-    $('#tabAdd').onclick = () => $('#quickInput').focus();
+    $('#tabAdd').onclick = () => openSessionDialog();
+    $('#tabAdd').title = withKey('Session baru (SSH, serial console, Remote Desktop)', 'newSession');
 
     $('#sideTabs').onclick = (e) => {
       const b = e.target.closest('button[data-tab]');
