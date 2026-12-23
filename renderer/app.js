@@ -50,8 +50,16 @@
   const ENC_AT = () => (MAC() ? 'di Keychain macOS' : WIN() ? 'dengan Windows DPAPI' : 'di keyring sistem');
   const SAVE_SECRET = () => (MAC() ? 'Simpan di Keychain macOS' : `Simpan (terenkripsi ${ENC_AT()})`);
   const RDP_APP = () => (MAC() ? 'Windows App' : 'Remote Desktop Connection');
-  // RDP di dalam tab (Guacamole + Docker) tidak dipakai di Windows: mstsc sudah ada di setiap Windows.
-  const EMBED_RDP = () => !WIN();
+  // Mesin RDP: 'iron' (di dalam tab, tanpa Docker), 'guac' (di dalam tab lewat guacd, Mac saja), 'external' (mstsc / Windows App).
+  // RD Gateway, admin session, dan RDP standar tanpa TLS belum didukung IronRDP.
+  const HAS_GUAC = () => !WIN();
+  const ironCant = (sp) => (sp.gateway ? 'RD Gateway' : sp.adminSession ? 'admin session' : sp.security === 'rdp' ? 'RDP standar tanpa TLS' : '');
+  function rdpEngine(sp) {
+    if (sp.rdpMode === 'external') return 'external';
+    if (!api.ironWasm) return 'guac'; // demo di browser
+    if (!HAS_GUAC()) return ironCant(sp) ? 'external' : 'iron';
+    return settings().rdpEngine === 'guac' || ironCant(sp) ? 'guac' : 'iron';
+  }
   const THIS_PC = () => (MAC() ? 'Mac ini' : 'PC ini');
   // Windows: tombol shortcut (Ctrl+Shift+huruf) → aksi menu. Ditangani di sini karena Ctrl+Shift+huruf
   // juga dikirim xterm sebagai karakter kontrol; preventDefault mencegah akselerator menu ikut jalan.
@@ -591,12 +599,10 @@
     if (s.type === 'rdp') {
       showMenu(x, y, [
         { header: s.name },
-        ...(EMBED_RDP() ? [
-          { label: s.rdpMode === 'external' ? `Buka di ${RDP_APP()}` : 'Buka di tab', icon: 'monitor', fn: () => openSession(sid) },
-          s.rdpMode === 'external'
-            ? { label: 'Buka di tab SSH Deck', icon: 'monitor', fn: () => createTab({ target: { sessionId: sid }, kind: 'rdp', title: s.name, color: safeColor(s.color), host: hostLabel(s) }) }
-            : { label: `Buka di ${RDP_APP()}`, icon: 'external', fn: () => launchRdp({ sessionId: sid }, s.name) },
-        ] : [{ label: 'Connect', icon: 'monitor', fn: () => openSession(sid) }]),
+        { label: s.rdpMode === 'external' ? `Buka di ${RDP_APP()}` : 'Buka di tab', icon: 'monitor', fn: () => openSession(sid) },
+        s.rdpMode === 'external'
+          ? { label: 'Buka di tab SSH Deck', icon: 'monitor', fn: () => createTab({ target: { sessionId: sid }, kind: 'rdp', title: s.name, color: safeColor(s.color), host: hostLabel(s) }) }
+          : { label: `Buka di ${RDP_APP()}`, icon: 'external', fn: () => launchRdp({ sessionId: sid }, s.name) },
         'sep',
         { label: 'Edit…', icon: 'edit', fn: () => openSessionDialog(s) },
         { label: 'Duplikat', icon: 'copy', fn: async () => { await api.duplicateSession(sid); refreshData(); } },
@@ -820,7 +826,7 @@
       ...serialCfg(preset),
     };
     let type = ['serial', 'rdp'].includes(s.type) ? s.type : 'ssh';
-    const SCREENS = [['fullscreen', EMBED_RDP() ? 'Otomatis (ikuti ukuran tab)' : 'Layar penuh'], ['1280x720', '1280 × 720'], ['1280x800', '1280 × 800'], ['1440x900', '1440 × 900'], ['1600x900', '1600 × 900'], ['1920x1080', '1920 × 1080'], ['2560x1440', '2560 × 1440']];
+    const SCREENS = [['fullscreen', 'Otomatis (ikuti ukuran tab / layar penuh)'], ['1280x720', '1280 × 720'], ['1280x800', '1280 × 800'], ['1440x900', '1440 × 900'], ['1600x900', '1600 × 900'], ['1920x1080', '1920 × 1080'], ['2560x1440', '2560 × 1440']];
     const rd = {
       host: s.host || '', port: existing && s.type === 'rdp' ? s.port : ((preset.type === 'rdp' && preset.port) || 3389), username: s.username || '', domain: s.domain || preset.domain || '',
       screen: s.screen || 'fullscreen', multimon: !!s.multimon, clipboard: s.clipboard !== false, audio: s.audio || 'local', adminSession: !!s.adminSession, gateway: s.gateway || '',
@@ -861,7 +867,7 @@
       </div>
       <div id="sec_serial">${serialFieldsHtml(serialCfg(s))}</div>
       <div id="sec_rdp">
-        <div class="field ${EMBED_RDP() ? '' : 'hidden'}"><label>Tampilkan di</label>
+        <div class="field"><label>Tampilkan di</label>
           <div class="seg" id="r_mode"><button type="button" data-v="embedded">Tab SSH Deck</button><button type="button" data-v="external">${MAC() ? 'Microsoft Windows App' : 'Remote Desktop Connection'}</button></div></div>
         <div class="grid-hp">
           <div class="field"><label>Host / IP Windows</label><input class="input mono" id="r_host" value="${esc(rd.host)}" placeholder="10.0.0.50 atau jumpserver.domain.local" spellcheck="false"></div>
@@ -887,7 +893,7 @@
           <div class="field"><label>RD Gateway (opsional)</label><input class="input mono" id="r_gw" value="${esc(rd.gateway)}" placeholder="rdgw.domain.com[:443]" spellcheck="false"></div>
           <div class="field r-emb"><label>Keamanan</label><select class="input" id="r_sec">${[['any', 'Otomatis'], ['nla', 'NLA'], ['tls', 'TLS'], ['rdp', 'RDP standar']].map(([v, l]) => `<option value="${v}" ${rd.security === v ? 'selected' : ''}>${l}</option>`).join('')}</select></div>
         </div>
-        <p class="hint r-emb" style="margin:0 0 12px">Desktop Windows tampil di dalam tab SSH Deck lewat <b>guacd</b> (Apache Guacamole) di Docker. ${MAC() ? '⌘C / ⌘V di Mac menjadi Ctrl+C / Ctrl+V di Windows' : `Shortcut Windows (Ctrl+C, Ctrl+V, Alt+F4 …) diteruskan ke server; ${scLabel('closeTab')} menutup tab`}, clipboard teks otomatis tersinkron.</p>
+        <p class="hint r-emb" style="margin:0 0 12px">Desktop Windows tampil di dalam tab SSH Deck ${HAS_GUAC() && settings().rdpEngine === 'guac' ? 'lewat <b>guacd</b> (Apache Guacamole) di Docker' : 'langsung, tanpa Docker'}. ${MAC() ? '⌘C / ⌘V di Mac menjadi Ctrl+C / Ctrl+V di Windows' : `Shortcut Windows (Ctrl+C, Ctrl+V, Alt+F4 …) diteruskan ke server; ${scLabel('closeTab')} menutup tab`}, clipboard teks otomatis tersinkron. RD Gateway, admin session, dan RDP standar ${HAS_GUAC() ? 'tetap lewat guacd (Docker)' : `dibuka di ${RDP_APP()}`}.</p>
         <p class="hint r-ext" style="margin:0 0 12px">${MAC()
           ? 'Dibuka di <b>Microsoft Windows App</b> (gratis di App Store) sebagai jendela terpisah.'
           : 'Dibuka di <b>Remote Desktop Connection</b> (mstsc, bawaan Windows) sebagai jendela terpisah.'} Password yang tersimpan disalin otomatis ke clipboard selama 30 detik — tinggal ${PASTE_KEY()} saat diminta.</p>
@@ -927,8 +933,7 @@
           $$('.r-emb', el).forEach((x) => x.classList.toggle('hidden', v !== 'embedded'));
           $$('.r-ext', el).forEach((x) => x.classList.toggle('hidden', v !== 'external'));
         };
-        if (EMBED_RDP()) setMode(rdpMode);
-        else { const keep = rdpMode; setMode('external'); rdpMode = keep; } // pilihan asli disimpan, supaya tetap berlaku bila di-import ke Mac
+        setMode(rdpMode);
         $('#r_mode', el).onclick = (e) => { const b = e.target.closest('button'); if (b) setMode(b.dataset.v); };
         $('#f_type', el).onclick = (e) => { const b = e.target.closest('button'); if (b) setType(b.dataset.v); };
         if (existing) $$('#f_type button', el).forEach((b) => { b.disabled = b.dataset.v !== type; });
@@ -1066,7 +1071,8 @@
       ${row('Batas history', 'Jumlah entri history yang disimpan', `<input class="input" type="number" id="s_hl" min="10" max="5000" value="${st.historyLimit}">`)}
       ${row('Folder log', `<span class="mono">${esc(S.data.logDir)}</span>`, '<button type="button" class="btn btn-sm" id="s_openlog">Buka</button>')}
       ${row('Host key tersimpan', `${S.data.knownHostsCount} host dikenal`, '<button type="button" class="btn btn-sm" id="s_clearkh">Hapus semua</button>')}
-      ${EMBED_RDP() ? `<div class="section-title" style="margin-top:14px">Remote Desktop (guacd)</div>
+      ${HAS_GUAC() ? `<div class="section-title" style="margin-top:14px">Remote Desktop</div>
+      ${row('Mesin RDP di dalam tab', 'IronRDP jalan langsung di app. Guacamole butuh Docker; pakai bila ada masalah dengan IronRDP', `<select class="input" id="s_re"><option value="iron" ${st.rdpEngine !== 'guac' ? 'selected' : ''}>IronRDP (tanpa Docker)</option><option value="guac" ${st.rdpEngine === 'guac' ? 'selected' : ''}>Guacamole (Docker)</option></select>`)}
       ${row('Alamat guacd', 'Default 127.0.0.1:4822 (container Docker lokal). Lalu lintas ke guacd tidak terenkripsi — pakai loopback.', `<div class="input-row" style="width:260px"><input class="input mono grow" id="s_gh" value="${esc(st.guacdHost)}" spellcheck="false"><input class="input mono" id="s_gp" type="number" min="1" max="65535" value="${st.guacdPort}" style="width:80px"></div>`)}
       ${row('guacd di Docker', 'Target localhost/127.0.0.1 (mis. tunnel SSH) diarahkan ke host.docker.internal', chk('s_gd', st.guacdDocker))}
       ${row('Resolusi Retina', 'Desktop remote lebih tajam di layar Retina; matikan bila koneksi lambat (VPN)', chk('s_hd', st.rdpHiDpi))}
@@ -1080,7 +1086,7 @@
         setT(theme);
         $('#s_theme', el).onclick = (e) => { const b = e.target.closest('button'); if (b) { setT(b.dataset.v); saveSettings({ theme: b.dataset.v }); } };
         $('#s_openlog', el).onclick = () => api.openLogDir();
-        if (EMBED_RDP()) {
+        if (HAS_GUAC()) {
           const gstat = async () => {
             const c = await api.guacdCheck().catch(() => ({ ok: false }));
             const e = $('#s_gstat', el);
@@ -1116,7 +1122,8 @@
         logAll: $('#s_log', el).checked,
         confirmClose: $('#s_cc', el).checked,
         historyLimit: +$('#s_hl', el).value,
-        ...(EMBED_RDP() ? {
+        ...(HAS_GUAC() ? {
+          rdpEngine: $('#s_re', el).value,
           guacdHost: $('#s_gh', el).value.trim(),
           guacdPort: +$('#s_gp', el).value,
           guacdDocker: $('#s_gd', el).checked,
@@ -1176,12 +1183,12 @@
     const hp = `${req.host}:${req.port}`;
     if (req.changed) {
       const r = await modal({
-        title: 'HOST KEY BERUBAH!', icon: 'alert', iconKind: 'danger', wide: true,
-        body: `<div class="warn-box">Host key untuk <b>${esc(hp)}</b> berbeda dari yang tersimpan. Ini bisa terjadi bila server diinstal ulang — tapi juga bisa tanda <b>serangan man-in-the-middle</b>. Jangan lanjutkan kecuali Anda yakin perubahan ini sah.</div>
+        title: req.rdp ? 'SERTIFIKAT SERVER BERUBAH!' : 'HOST KEY BERUBAH!', icon: 'alert', iconKind: 'danger', wide: true,
+        body: `<div class="warn-box">${req.rdp ? 'Sertifikat Remote Desktop' : 'Host key'} untuk <b>${esc(hp)}</b> berbeda dari yang tersimpan. Ini bisa terjadi bila server diinstal ulang — tapi juga bisa tanda <b>serangan man-in-the-middle</b>. Jangan lanjutkan kecuali Anda yakin perubahan ini sah.</div>
           <div class="label" style="margin-bottom:5px">Fingerprint lama</div><div class="fp-box">${esc(req.oldFingerprint)}</div>
           <div class="label" style="margin-bottom:5px">Fingerprint baru</div><div class="fp-box"><span class="k">${esc(req.keyType)}</span><br>${esc(req.fingerprint)}</div>`,
         buttons: [
-          { id: 'accept', label: 'Ganti key & lanjutkan', danger: true, left: true },
+          { id: 'accept', label: req.rdp ? 'Percayai yang baru & lanjutkan' : 'Ganti key & lanjutkan', danger: true, left: true },
           { id: 'c', label: 'Batalkan koneksi', cancel: true, primary: true },
         ],
       });
@@ -1289,7 +1296,7 @@
     const s = S.data.sessions.find((x) => x.id === sessionId);
     if (!s) { toast('Session tidak ditemukan', 'err'); return; }
     if (s.type === 'rdp') {
-      if (!EMBED_RDP() || s.rdpMode === 'external') { launchRdp({ sessionId }, s.name, oncePassword); return; }
+      if (rdpEngine(s) === 'external') { launchRdp({ sessionId }, s.name, oncePassword); return; }
       createTab({ target: { sessionId }, kind: 'rdp', title: s.name, color: safeColor(s.color), host: hostLabel(s), oncePassword });
       return;
     }
@@ -1332,7 +1339,7 @@
 
   function openRdpQuick(spec, name) {
     const sp = { host: spec.host, port: +spec.port || 3389, username: spec.username || '', domain: spec.domain || '' };
-    if (!EMBED_RDP()) { launchRdp({ spec: sp }, name || sp.host); return; }
+    if (rdpEngine(sp) === 'external') { launchRdp({ spec: sp }, name || sp.host); return; }
     createTab({ target: { spec: sp }, kind: 'rdp', title: name || sp.host, color: '', host: rdpLabel(sp), quick: true });
   }
 
@@ -2184,6 +2191,7 @@
   function setupRdpView(tab) {
     const G = window.Guacamole;
     tab.rdpWrap = $('.rdp-wrap', tab.view);
+    for (const ev of ['keydown', 'keyup']) tab.view.addEventListener(ev, (e) => ironKey(tab, e), true);
     if (!G) return;
     // Satu Keyboard per tab (listener-nya menempel permanen di elemen), diarahkan ke koneksi yang sedang aktif.
     const kb = new G.Keyboard(tab.rdpWrap);
@@ -2192,7 +2200,7 @@
     kb.onkeyup = (k) => { rdpKey(tab, false, k); };
     // Guacamole.Mouse mencegah default mousedown, jadi fokus dipindah manual supaya keyboard jalan.
     tab.rdpWrap.addEventListener('mousedown', () => { if (document.activeElement !== tab.rdpWrap) tab.rdpWrap.focus(); }, true);
-    tab.rdpWrap.addEventListener('blur', () => { try { kb.reset(); } catch { /* ignore */ } });
+    tab.rdpWrap.addEventListener('blur', () => { try { kb.reset(); if (tab.rdp && tab.rdp.iron && tab.rdp.client) tab.rdp.client.releaseAll(); } catch { /* ignore */ } });
     tab.rdpWrap.addEventListener('focus', () => rdpPushClipboard(tab));
     // Cadangan bila menu Edit (⌘C/⌘V/⌘X di Mac, atau klik Copy/Paste di menu) memicu event clipboard.
     for (const [ev, ch] of [['paste', 'v'], ['copy', 'c'], ['cut', 'x']]) {
@@ -2243,19 +2251,20 @@
   function rdpPushClipboard(tab, force = false) {
     const st = tab.rdp;
     if (!st || !st.connected || st.noClip || st.clipPending) return;
+    const flush = () => { const q = st.keyQueue.splice(0); if (st.connected) for (const [d, k] of q) st.client.sendKeyEvent(d ? 1 : 0, k); };
     st.clipPending = (async () => {
       try {
         const text = await api.clipboardRead();
         if (typeof text === 'string' && text.length <= 2_000_000 && (force || text !== st.lastClip) && st === tab.rdp && st.connected) {
           st.lastClip = text;
+          if (st.iron) { await st.client.sendClipboard(text); st.clipPending = null; flush(); return; }
           const w = new window.Guacamole.StringWriter(st.client.createClipboardStream('text/plain'));
           w.sendText(text);
           w.sendEnd();
         }
       } catch { /* clipboard tidak bisa dibaca: abaikan */ }
       st.clipPending = null;
-      const q = st.keyQueue.splice(0);
-      if (st.connected) for (const [d, s] of q) st.client.sendKeyEvent(d ? 1 : 0, s);
+      flush();
     })();
   }
 
@@ -2292,7 +2301,7 @@
       const sz = rdpTargetSize(tab);
       if (Math.abs(sz.width - st.sentW) < 8 && Math.abs(sz.height - st.sentH) < 8) return;
       st.sentW = sz.width; st.sentH = sz.height;
-      st.client.sendSize(sz.width, sz.height);
+      st.client.sendSize(sz.width, sz.height, sz.dpi);
     }, 400);
   }
 
@@ -2322,9 +2331,9 @@
     st.connected = false;
     clearTimeout(st.resizeTimer);
     rdpConns.delete(st.connId);
+    if (st.iron) { if (st.client) st.client.disconnect(); setTimeout(() => api.guacClose(st.connId), 300); }
     try { if (tab.rdpKb) tab.rdpKb.reset(); } catch { /* ignore */ }
-    try { st.client.disconnect(); } catch { /* ignore */ }
-    api.guacClose(st.connId);
+    if (!st.iron) { try { st.client.disconnect(); } catch { /* ignore */ } api.guacClose(st.connId); }
     const scr = $('.rdp-screen', tab.view);
     if (scr) scr.innerHTML = '';
     const res = $('.vt-res', tab.view);
@@ -2338,6 +2347,8 @@
     if (!G) { setTabStatus(tab, 'failed', 'Library Guacamole tidak termuat'); return; }
     setTabStatus(tab, 'connecting', 'Menghubungkan…');
     const spec = rdpSpec(tab);
+    const engine = rdpEngine({ ...spec, rdpMode: 'embedded' }); // tab ini memang diminta di dalam app
+    if (engine === 'external') { setTabStatus(tab, 'failed', `${ironCant(spec)} belum didukung di dalam tab. Pakai tombol “Buka di ${RDP_APP()}”.`); return; }
     const connId = `${tab.id}.${++rdpSeq}`;
     const st = {
       connId, client: null, tunnel: null, connected: false, ended: false, error: null, open: false, pending: [],
@@ -2345,6 +2356,7 @@
       fixed: /^\d+x\d+$/.test(spec.screen || ''), sentW: 0, sentH: 0,
     };
     tab.rdp = st;
+    if (engine === 'iron') { await connectIron(tab, st, spec, extra); return; }
 
     // --- tunnel IPC (pengganti WebSocket/HTTP tunnel bawaan Guacamole)
     const TS = G.Tunnel.State;
@@ -2459,6 +2471,95 @@
     st.open = true;
     tunnel.setState(TS.OPEN);
     for (const d of st.pending.splice(0)) feed(d);
+  }
+
+  // RDP di dalam tab tanpa Docker: protokolnya jalan di IronRDP (WASM), jaringan di main process.
+  async function connectIron(tab, st, spec, extra) {
+    const G = window.Guacamole;
+    const I = window.SshDeckIron;
+    const { connId } = st;
+    const alive = () => tab.rdp === st && !tab.closed;
+    const once = tab.oncePassword;
+    tab.oncePassword = null;
+    const fixed = /^(\d+)x(\d+)$/.exec(spec.screen || '');
+    const t = rdpTargetSize(tab);
+    const size = fixed ? { width: +fixed[1], height: +fixed[2], dpi: 96 } : { ...t, width: t.width & ~1, height: t.height & ~1 };
+    st.sentW = size.width; st.sentH = size.height;
+    st.iron = true;
+    const r = await api.ironOpen(connId, tab.target, { tabId: tab.id, ...(once ? { oncePassword: once } : {}), ...extra });
+    if (!alive()) { api.guacClose(connId); return; }
+    if (!r || !r.ok) { st.ended = true; setTabStatus(tab, 'failed', r && r.cancelled ? 'Dibatalkan' : (r && r.error) || 'Gagal terhubung'); return; }
+    setTabStatus(tab, 'connecting', `Login ke ${r.host}…`);
+    const client = new I.IronClient({
+      connId, info: r, size, fixed: !!fixed, clipboard: !st.noClip,
+      onResize: () => rdpScale(tab),
+      onCursor: (canvas, x, y) => { st.cursor = canvas ? { canvas, x, y } : null; },
+      onClipboard: (text) => { if (alive() && !st.noClip && text !== st.lastClip) { st.lastClip = text; api.clipboardWrite(text); } },
+      onClipboardRequest: () => rdpPushClipboard(tab, true),
+    });
+    st.client = client;
+    const el = client.getDisplay().getElement();
+    const scr = $('.rdp-screen', tab.view);
+    scr.innerHTML = '';
+    scr.append(el);
+    st.mouse = new G.Mouse(el);
+    st.mouse.onEach(['mousedown', 'mousemove', 'mouseup'], (e) => {
+      st.mx = e.state.x / client.k; st.my = e.state.y / client.k;
+      if (st.connected) client.sendMouseState(e.state);
+    });
+    try {
+      await client.connect();
+      if (!alive()) return;
+      const run = client.run();
+      st.connected = true;
+      setTabStatus(tab, 'connected', '');
+      api.guacReport(connId, 'connected');
+      rdpScale(tab);
+      if (S.active === tab && modalDepth === 0) tab.rdpWrap.focus();
+      rdpPushClipboard(tab, true);
+      rdpOnResize(tab);
+      await run;
+      const err = I.takeError(connId);
+      if (err) st.error = { code: 0xffff, message: err };
+    } catch (e) {
+      // IronError: kind 1 = password salah, 2 = logon gagal, 3 = akses ditolak
+      const kind = e && typeof e.kind === 'function' ? e.kind() : -1;
+      const own = I.takeError(connId);
+      const detail = String((e && typeof e.backtrace === 'function' ? e.backtrace() : e && e.message) || e).split('\n')[0].slice(0, 200);
+      if (own) st.error = { code: 0xffff, message: own };
+      else if (st.connected && /not enough bytes|unexpected eof/i.test(detail)) st.error = null; // server menutup koneksi tanpa pamit
+      else if (kind === 1 || kind === 2) st.error = { code: 0x0301, message: '' };
+      else if (kind === 3) st.error = { code: 0x0303, message: '' };
+      else st.error = { code: 0xffff, message: st.connected ? `Sesi RDP terputus (${detail.slice(0, 90)}…). Coba reconnect${HAS_GUAC() ? ', atau ganti ke Guacamole di Settings' : ''}` : `Gagal membuka RDP: ${detail}` };
+    }
+    client.disconnect();
+    rdpEnded(tab, st);
+  }
+
+  // Keyboard untuk IronRDP: tombol fisik (scancode), sebelum Guacamole.Keyboard melihatnya.
+  function ironKey(tab, e) {
+    const st = tab.rdp;
+    if (!st || !st.iron || !st.connected || e.target !== tab.rdpWrap) return;
+    const down = e.type === 'keydown';
+    const I = window.SshDeckIron;
+    const mac = MAC();
+    const isMeta = e.code === 'MetaLeft' || e.code === 'MetaRight';
+    if (mac && e.metaKey && !isMeta && (RDP_APP_KEYS.has(e.key.toLowerCase()) || /^[1-9]$/.test(e.key))) { e.stopImmediatePropagation(); return; } // menu SSH Deck
+    if (e.code === 'CapsLock') { e.stopImmediatePropagation(); return; } // disamakan lewat syncLocks
+    let sc = I.CODES[e.code];
+    if (!sc) return;
+    if (mac && isMeta) sc = e.code === 'MetaLeft' ? 0x1d : 0xe01d; // ⌘ = Ctrl
+    e.preventDefault();
+    e.stopImmediatePropagation();
+    if (down) {
+      st.client.syncLocks(e);
+      const ch = e.key.toLowerCase();
+      if ((mac ? e.metaKey : e.ctrlKey) && 'vcx'.includes(ch)) st.lastShortcut = { ch, t: Date.now() };
+      if (isMeta || e.code.startsWith('Control')) rdpPushClipboard(tab);
+    }
+    rdpSendKey(st, down, { sc });
+    // macOS tidak mengirim keyup untuk tombol lain selama ⌘ ditahan: lepas langsung supaya tidak tersangkut.
+    if (mac && down && e.metaKey && !isMeta) rdpSendKey(st, false, { sc });
   }
 
   function rdpEnded(tab, st) {

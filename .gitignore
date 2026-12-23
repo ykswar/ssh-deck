@@ -4,3 +4,5 @@ preview/index.html
 .DS_Store
 *.log
 .vercel
+renderer/vendor/ironrdp.js
+renderer/vendor/ironrdp.wasm

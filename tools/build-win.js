@@ -13,5 +13,6 @@ for (const a of archs) if (!['x64', 'arm64'].includes(a)) { console.error(`arch 
 
 const run = (file, args) => execFileSync(process.execPath, [file, ...args], { cwd: root, stdio: 'inherit' });
 run(path.join('tools', 'vendor-guac.js'), []);
+run(path.join('tools', 'vendor-iron.js'), []);
 const builder = path.join('node_modules', 'electron-builder', 'cli.js');
 for (const a of archs) run(builder, ['--win', 'nsis', 'zip', `--${a}`, '--publish', 'never']);

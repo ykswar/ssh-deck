@@ -1,7 +1,7 @@
 {
   "name": "ssh-deck",
   "productName": "SSH Deck",
-  "version": "1.4.0",
+  "version": "1.5.0",
   "description": "SSH, SFTP, serial console & Remote Desktop untuk macOS & Windows — gaya MobaXterm, open source",
   "main": "src/main.js",
   "author": "Yoga Koswara",
@@ -16,15 +16,16 @@
   },
   "scripts": {
     "start": "electron .",
-    "vendor": "node tools/vendor-guac.js",
+    "vendor": "node tools/vendor-guac.js && node tools/vendor-iron.js",
     "preview": "node tools/build-preview.js",
-    "test": "node test/sshManager.test.js && node test/guac.test.js",
+    "test": "node test/sshManager.test.js && node test/guac.test.js && node test/iron.test.js",
     "dist": "bash tools/build-mac.sh arm64",
     "dist:intel": "bash tools/build-mac.sh x64",
     "dist:all": "bash tools/build-mac.sh arm64 x64",
     "site": "node tools/build-preview.js && mkdir -p website/demo && cp preview/index.html website/demo/index.html",
     "dist:win": "node tools/build-win.js x64",
-    "dist:win:all": "node tools/build-win.js x64 arm64"
+    "dist:win:all": "node tools/build-win.js x64 arm64",
+    "prestart": "node tools/vendor-iron.js"
   },
   "dependencies": {
     "@xterm/addon-fit": "^0.11.0",
@@ -33,6 +34,7 @@
     "ssh2": "^1.17.0"
   },
   "devDependencies": {
+    "@devolutions/iron-remote-desktop-rdp": "0.9.0",
     "electron": "^45.7.0",
     "electron-builder": "^26.0.0",
     "guacamole-common-js": "1.6.0"

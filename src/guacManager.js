@@ -8,6 +8,7 @@
 // Modul ini tidak bergantung pada Electron sehingga bisa dites langsung dengan Node.
 
 const net = require('net');
+const { resolveRdpTarget } = require('./rdpTarget');
 const fs = require('fs');
 const path = require('path');
 const os = require('os');
@@ -181,21 +182,8 @@ class GuacManager {
     if (typeof connId !== 'string' || !/^[\w:.-]{1,80}$/.test(connId)) return { ok: false, error: 'connId tidak valid' };
     if (this.conns.has(connId)) return { ok: false, error: 'Koneksi sudah ada' };
 
-    let spec;
-    let secrets = { password: '' };
-    const sessionId = target && target.sessionId ? target.sessionId : null;
-    if (sessionId) {
-      const s = this.store.getSession(sessionId);
-      if (!s || s.type !== 'rdp') return { ok: false, error: 'Session RDP tidak ditemukan' };
-      spec = { ...s };
-      secrets = await this.store.getSecrets(s.id);
-      this.store.touchSession(s.id);
-    } else if (target && target.spec) {
-      try { spec = this.store._clean({ ...target.spec, type: 'rdp' }); } catch (e) { return { ok: false, error: e.message }; }
-    } else return { ok: false, error: 'Target tidak valid' };
-
     const conn = {
-      id: connId, sessionId, sock: null, ready: false, closed: false, histId: null, outBuf: [], flushQueued: false,
+      id: connId, sock: null, ready: false, closed: false, histId: null, outBuf: [], flushQueued: false,
     };
     this.conns.set(connId, conn);
     const fail = (error, extra = {}) => {
@@ -204,29 +192,12 @@ class GuacManager {
       return { ok: false, error, ...extra };
     };
 
-    // --- kredensial: ditanyakan di sini bila belum lengkap (NLA butuh username + password sebelum login).
-    // Password tersimpan tidak pernah dikirim ke renderer.
-    let password = typeof opts.oncePassword === 'string' && opts.oncePassword ? opts.oncePassword : secrets.password || '';
-    if (!spec.username || !password || opts.forcePrompt) {
-      const canSave = !!sessionId && this.store.cipher.available();
-      const r = await this.prompt({
-        kind: 'rdpLogin', tabId: opts.tabId || connId, canSave, retry: !!opts.forcePrompt,
-        host: spec.host, username: spec.username || '', domain: spec.domain || '',
-      });
-      if (conn.closed) return { ok: false, cancelled: true, error: 'Dibatalkan' };
-      if (!r || r.cancelled) return fail('Dibatalkan', { cancelled: true });
-      const line = (v) => String(v ?? '').replace(/[\x00-\x1f\x7f]/g, '').trim().slice(0, 256);
-      spec.username = line(r.username) || spec.username;
-      spec.domain = r.domain !== undefined ? line(r.domain) : spec.domain;
-      password = String(r.value || '').replace(/[\x00\r\n]/g, '').slice(0, 512);
-      if (r.save && sessionId && password) {
-        const cur = this.store.getSession(sessionId);
-        if (cur && (cur.username !== spec.username || (cur.domain || '') !== (spec.domain || ''))) {
-          await this.store.upsertSession({ ...cur, username: spec.username, domain: spec.domain });
-        }
-        await this.store.setSecret(sessionId, 'password', password);
-      }
-    }
+    // --- kredensial. Password tersimpan tidak pernah dikirim ke renderer.
+    const rt = await resolveRdpTarget(this, connId, target, opts);
+    if (conn.closed) return { ok: false, cancelled: true, error: 'Dibatalkan' };
+    if (rt.error) return fail(rt.error, rt.cancelled ? { cancelled: true } : {});
+    const { spec, sessionId } = rt;
+    let { password } = rt;
 
     const hist = this.store.addHistory({
       sessionId, name: spec.name, host: spec.host, port: spec.port || 3389,

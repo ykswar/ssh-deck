@@ -26,6 +26,7 @@ sign() {
 }
 
 node tools/vendor-guac.js
+node tools/vendor-iron.js
 for arch in "${ARCHS[@]}"; do
   case "$arch" in
     arm64) out="dist/mac-arm64" ;;

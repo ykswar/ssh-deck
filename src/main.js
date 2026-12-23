@@ -9,11 +9,13 @@ const {
 const { Store, LIGHT_THEMES } = require('./store');
 const { SshManager, stamp, ANSI_RE, localName } = require('./sshManager');
 const { GuacManager, startGuacdDocker, dockerCommand, findDocker } = require('./guacManager');
+const { IronManager } = require('./ironManager');
 
 let win = null;
 let store = null;
 let ssh = null;
 let guac = null;
+let iron = null;
 const pending = new Map(); // prompt reqId -> resolve
 let promptSeq = 0;
 
@@ -241,7 +243,7 @@ function createWindow() {
       });
       if (r === 1) { e.preventDefault(); return; }
     }
-    const n = ssh.activeCount() + guac.activeCount();
+    const n = ssh.activeCount() + guac.activeCount() + iron.activeCount();
     if (n > 0 && store.data.settings.confirmClose) {
       const r = dialog.showMessageBoxSync(win, {
         type: 'question',
@@ -254,6 +256,7 @@ function createWindow() {
     }
     ssh.disconnectAll();
     guac.closeAll();
+    iron.closeAll();
     for (const id of [...recs.keys()]) recDrop(id);
   });
   win.on('closed', () => { win = null; });
@@ -538,8 +541,12 @@ function registerIpc() {
     try { return await guac.open(connId, target, opts || {}); } catch (e) { return { ok: false, error: e.message }; }
   });
   ipcMain.on('guac:send', (_e, connId, data) => guac.send(connId, data));
-  h('guac:close', (connId) => guac.close(connId));
-  h('guac:report', (connId, status, msg) => guac.report(connId, status, msg));
+  h('guac:close', (connId) => { guac.close(connId); iron.close(connId); });
+  h('guac:report', (connId, status, msg) => { guac.report(connId, status, msg); iron.report(connId, status, msg); });
+  // --- RDP di dalam app tanpa Docker (IronRDP)
+  h('iron:wasm', () => fs.promises.readFile(path.join(__dirname, '..', 'renderer', 'vendor', 'ironrdp.wasm')));
+  h('iron:open', (connId, target, opts) => iron.open(connId, target, opts || {}));
+  ipcMain.on('iron:send', (_e, connId, bytes) => iron.send(connId, bytes));
   h('guacd:check', () => guac.checkGuacd());
   h('guacd:info', () => ({ command: dockerCommand(store.data.settings.guacdPort), docker: !!findDocker() }));
   let starting = null;
@@ -658,6 +665,7 @@ app.whenReady().then(async () => {
   store = new Store(app.getPath('userData'), cipher);
   ssh = new SshManager({ emit: send, prompt, store, logDir: logDir() });
   guac = new GuacManager({ emit: send, prompt, store });
+  iron = new IronManager({ emit: send, prompt, store });
   applyTheme();
   registerIpc();
   // Sisa rekaman dari app yang berhenti mendadak. Hanya yang > 1 hari, karena bisa jadi milik jendela app lain.
@@ -724,11 +732,12 @@ function runSmokeTest() {
         if (out) await api.recDrop(out.id);
         return { ext: out && out.ext, bytes: out && out.bytes, err };
       })()`);
+      const ironOk = await win.webContents.executeJavaScript('SshDeckIron.load().then(() => typeof IronRdp.Backend.SessionBuilder === "function")');
       const sshCheck = await smokeSsh();
       clearTimeout(killer);
-      const ok = ready && ui.titlebar && ui.xterm && ui.guacamole && errors.length === 0 && sshCheck === 'ok' && video.bytes > 1000 && !video.err
+      const ok = ready && ui.titlebar && ui.xterm && ui.guacamole && errors.length === 0 && sshCheck === 'ok' && ironOk && video.bytes > 1000 && !video.err
         && (!enc || encRoundtrip) && (!isWin || (enc && winInfo.mstsc));
-      finish(ok, { ready, ui, encryption: enc, encRoundtrip, ...winInfo, video, ssh: sshCheck });
+      finish(ok, { ready, ui, encryption: enc, encRoundtrip, ...winInfo, video, iron: ironOk, ssh: sshCheck });
     } catch (e) {
       clearTimeout(killer);
       finish(false, { error: String(e && e.stack || e) });
@@ -783,5 +792,6 @@ function smokeSsh() {
 app.on('window-all-closed', () => {
   if (ssh) ssh.disconnectAll();
   if (guac) guac.closeAll();
+  if (iron) iron.closeAll();
   app.quit();
 });
